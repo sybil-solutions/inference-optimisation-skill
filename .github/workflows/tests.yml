@@ -1,0 +1,45 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Python regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Portable queue lock tests
+        run: bash tests/test_queue_lock.sh
+      - name: Syntax checks
+        run: |
+          python3 -m py_compile skills/inference-optimisation/scripts/*.py tests/*.py
+          bash -n skills/inference-optimisation/scripts/*.sh tests/test_queue_lock.sh
+
+  macos:
+    # Hosted macOS capacity is scarce and fork pushes do not need to consume it.
+    # Fork pull requests execute in the base repository, so upstream still covers macOS.
+    if: github.repository == 'sybil-solutions/inference-optimisation-skill' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Python regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Portable queue lock tests
+        run: bash tests/test_queue_lock.sh
+      - name: Syntax checks
+        run: |
+          python3 -m py_compile skills/inference-optimisation/scripts/*.py tests/*.py
+          bash -n skills/inference-optimisation/scripts/*.sh tests/test_queue_lock.sh
