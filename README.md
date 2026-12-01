@@ -33,6 +33,7 @@ Results from the hill-climbs this skill was distilled from. Every number was mea
 | **RTX 3090** | Qwen3.8-27B EXL3 3 bpw + MTP | **96.2 tok/s** prose / **141.1** code, 1 user |
 | **RTX 3090** | Qwen3.6-35B-A3B EXL3 3 bpw + MTP | **251.7 / 357.9 tok/s**, 1 user |
 | **RTX 3090** | Flash-Next EXL3, 256K context | MTP: 45.5 → **65.6 tok/s** |
+| **Apple M5** (MacBook Air, fanless, 32 GB unified, 131.6 GB/s measured) | Inkling-2-Mini (NVFP4/MXFP8), Strata SQ-15 → mlx-dspark 0.21.4 + DFlash 2 | Decode, 1 user (`t=0.6`): 21.04 → **33.34 tok/s** (+58.5%, `tb8`); **36.22** with labelled-lossy `nvfp4`+Hadamard 4-bit (`17.85 GiB`)<br>Decode, 1 user (`t=1.0`): 19.23 → **32.95 tok/s** (+71.3%)<br>32K/64K needles: **3/3**, warm TTFT **253 / 349 ms** ([results](results/apple-m5-32gb-inkling-2-mini/)) |
 | **4× H200 NVL** | DeepSeek-V4.1-Flash, vLLM + speculative decoding | Crashed under load → **229.1 tok/s** decode, **17,546 tok/s** prefill; all six gates pass |
 
 Sources:
@@ -44,6 +45,7 @@ Sources:
   - `xpu/README.md`, `xpu/docs/PROGRESS.md` and `xpu/docs/SGLANG.md` for B70
   - `cuda/README.md` for the RTX 3090
 - [qwen-serve](https://github.com/sybil-solutions/qwen-serve)
+- [model-speed-lab](https://github.com/lingengyuan/model-speed-lab): Apple M5 Inkling-2-Mini recipes, M5 microbenchmarks, and full configs
 
 ### Reading the B390 result
 

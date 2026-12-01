@@ -26,17 +26,19 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
   - **Prune the draft LM head's vocabulary** to the most-used blocks. The target still verifies against the full vocabulary, so output is unchanged.
     - B70 / vLLM: c1 37.9 → 48.2 (+27%), with 512 of 1,940 blocks (98.6% coverage).
     - B390 / SGLang: +14%, with 256 blocks.
+    - Counterexample — **quantizing the draft LM head to 4-bit** did not pay on `Inkling-2-Mini` / M5 (`mlx-dspark 0.21.4` + DFlash 2): microbench head time dropped `8.09 → 2.76 ms` (`cap=6`), but `12–15/16` top-K drift plus an extra `261 MB` weight copy made end-to-end decode `31.25` vs `32.44 / 30.59 tok/s` controls (rejected); reusing the already-loaded 8-bit head was flat (`33.98` vs `33.92 / 35.12`).
   - **The best draft length depends on concurrency and context:**
     - B70: k=4 won at c1, k=3 at c4, k=2 at c16 (+11%, because more streams fit).
     - B390 at 128K: 1 draft ran 29.6 tok/s vs 15.5 for 3 drafts, although 3 drafts won at short context.
     - Sweep the draft length per workload.
   - **Some MTP heads are weak beyond depth 1.** Ornith-1.5 accepted ~14% at depth 2, so its best was one draft. Measure acceptance per depth.
-  - **On bandwidth-poor devices or hard prompts, speculation can lose:**
+  - **On bandwidth-poor devices or hard prompts, speculation can lose — drafter quality vs verify width decides:**
     - Apple M4: 6.35 → 3.25 tok/s with 3 MTP drafts.
     - llama.cpp MTP on hard prompts: 36.7 vs 45.4 without it.
+    - Apple M5 (`131.6 GB/s` measured, `Inkling-2-Mini`): Strata's bundled DSpark drafter regressed (`21.04` vs `25.01 tok/s` plain, −16%), whereas `mlx-dspark 0.21.4` + Inco AI DFlash 2 + tree verify reached `28.34–31.04 tok/s` lossless and `33.34 tok/s` with `--target-bits 8` (+58.5% at `t=0.6`, +71.3% at `t=1.0`, `32.95` vs `19.23`). See `results/apple-m5-32gb-inkling-2-mini/`.
   - **Verify must use decode-style attention.** Sending k-query verifies to the prefill kernel made step time grow 3.5 ms per 1K tokens of context (47 → 104 ms at 16K). Running each verify row as a decode query: SGLang B70 c1 went 75.7 (vLLM) → 82.6 tok/s.
   - **Keep sampling on the GPU.** A CPU sampler added about 3 ms per step: +10% c1 on B390 when moved to the GPU.
-- **[G] Use fewer bytes per weight when bandwidth-bound.** Pick a quant format the hardware decodes natively. On an RTX 3090, AWQ-INT4 beat FP8 because Ampere has no FP8 units.
+- **[G] Use fewer bytes per weight when bandwidth-bound.** Pick a quant format the hardware decodes natively. On an RTX 3090, AWQ-INT4 beat FP8 because Ampere has no FP8 units. On Apple M5 (`131.6 GB/s`, `Inkling-2-Mini`, labelled lossy), converting layers 20–23 MXFP8 experts to native `nvfp4` (`cos_sim=0.9954`, `34.95 tok/s`) plus block-256 Walsh-Hadamard 4-bit attention (`35.27 tok/s`) combined to `36.22 tok/s` median (`17.85 GiB` peak, 64K prefill `267.6 → 355.6 tok/s`, `33.88 tok/s` post-64K soak; `3/3` needles & tools pass; LRU `capacity=0` edge-case check failed at `reasoning_effort=low`).
 - **[G] Kernel thread counts and split-K tuned for one card are wrong for another.**
   - B70: 4096 → 1024 threads took code c1 from 48.5 to 56.9.
   - B390: 256 threads was a small win over defaults copied from a larger card.
