@@ -34,6 +34,7 @@ Results from the hill-climbs this skill was distilled from. Every number was mea
 | **RTX 3090** | Qwen3.6-35B-A3B EXL3 3 bpw + MTP | **251.7 / 357.9 tok/s**, 1 user |
 | **RTX 3090** | Flash-Next EXL3, 256K context | MTP: 45.5 → **65.6 tok/s** |
 | **4× H200 NVL** | DeepSeek-V4.1-Flash, vLLM + speculative decoding | Crashed under load → **229.1 tok/s** decode, **17,546 tok/s** prefill; all six gates pass |
+| **AMD Strix Halo (Radeon 8060S, `gfx1151`)** (128 GB unified LPDDR5X, 214.6 GB/s copy / **236.0 GB/s** deep ASM read ceiling) | Qwen3.8-Flash-Next UD-Q4_K_XL, Gufo ROCm + MTP (`3 × 85K`) | Decode, 1 user (`v0.24→w15`): 61.8 (v0.24) / 71.0 (v0.35) → **71.9** lossless / **77.1 tok/s** MoE-lossless (93–96% of 4K ceiling)<br>Decode, 3 users sampled (`w15`): 77.5 → **88.2** lossless / **100.5 tok/s** (+29.7%)<br>Constrained tool-calling (434-case C=2): Pi 40.5 → **59.9** (+47.8%), omp 31.1 → **43.1 tok/s** (+38.5%), 384/434 (hf=1) → **408/434** (hf=0, 942 → 603 s)<br>Cold needles (45K / 78K): **3/3 @ 1,615 / 1,598 tok/s**<br>**`gufo 0.38.1` lossless MoE ext (`leverC3h_nomat`, `0 MiB` extra RAM, 3/3 bit-exact C1 & 9/9 C3):** C1 med 37.41 → **39.32 tok/s** (+5.1%), full-C3 ms/rd 164.0 → **140.8–149.5 ms/rd** (−9–14%; 60.1–60.8 det / 51.8 samp tok/s), 75K needles **3/3 @ 1,451 prefill / 67.2 decode**; `gfx1151` ASM Q4_0 GEMV roofline: 124.9 → **237.7 GB/s** (92.9% of 256 GB/s pin BW) |
 
 Sources:
 
@@ -44,6 +45,7 @@ Sources:
   - `xpu/README.md`, `xpu/docs/PROGRESS.md` and `xpu/docs/SGLANG.md` for B70
   - `cuda/README.md` for the RTX 3090
 - [qwen-serve](https://github.com/sybil-solutions/qwen-serve)
+- [results/strix-halo-128gb-qwen38-flash-next](results/strix-halo-128gb-qwen38-flash-next) — Strix Halo (`gfx1151`) Gufo hill-climb (`poitee/gufo` tag [`v0.24.0-strix-w15`](https://github.com/poitee/gufo/tree/v0.24.0-strix-w15); lossless kernels and cached GPU grammar bitmasks merged upstream in [`gufo-org/gufo#1321`](https://github.com/gufo-org/gufo/pull/1321))
 
 ### Reading the B390 result
 
