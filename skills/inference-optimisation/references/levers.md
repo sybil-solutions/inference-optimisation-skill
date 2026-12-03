@@ -33,7 +33,9 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
   - **Some MTP heads are weak beyond depth 1.** Ornith-1.5 accepted ~14% at depth 2, so its best was one draft. Measure acceptance per depth.
   - **On bandwidth-poor devices or hard prompts, speculation can lose:**
     - Apple M4: 6.35 → 3.25 tok/s with 3 MTP drafts.
+    - Apple M1 Pro (168.6 GB/s): MoE `Groot-19B` MTP accepted 79–91% yet regressed 34.9 → 31.6 tok/s (wider routed-expert union per verify step), while dense `Gemma 4 12B` gained +15.6% (18.0 → 20.8 tok/s).
     - llama.cpp MTP on hard prompts: 36.7 vs 45.4 without it.
+    - **[S: mlx-serve / Apple Metal]** Disabling tree verification (`MLX_SERVE_INKLING2_TREE=0`, plain chain) gained +5.8% single-stream greedy on M5 Max `Inkling-2-Mini` (123.6 → 130.7 tok/s), and `--no-mtp` on 284B `DeepSeek-V4-Flash` gained +10.5% (39.4 → 43.1 tok/s) by freeing 3.6 GiB of mmap so prefill chunks stayed at 8,192 instead of halving to 4,096.
   - **Verify must use decode-style attention.** Sending k-query verifies to the prefill kernel made step time grow 3.5 ms per 1K tokens of context (47 → 104 ms at 16K). Running each verify row as a decode query: SGLang B70 c1 went 75.7 (vLLM) → 82.6 tok/s.
   - **Keep sampling on the GPU.** A CPU sampler added about 3 ms per step: +10% c1 on B390 when moved to the GPU.
 - **[G] Use fewer bytes per weight when bandwidth-bound.** Pick a quant format the hardware decodes natively. On an RTX 3090, AWQ-INT4 beat FP8 because Ampere has no FP8 units.
@@ -54,6 +56,9 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
 - **[G] Enable prefix caching explicitly** and confirm `cached_tokens` > 0. Some engines disable it silently for hybrid models.
   - 66K-token turn-2 TTFT: 36 s → 0.45 s.
   - 32K-token turn-2 TTFT: 29 s → 0.95 s.
+  - **[S: oMLX / Apple Metal]** Persistent SSD prefix caching on M5 Max `Qwen3.8-Flash-Next` (116K–119K context): warm hot-cache TTFT dropped 44.66 s → 3.15 s (14.2×), and full cold-restart TTFT dropped 45.48 s → 5.61 s (8.1×, 114,688 tokens restored across process reboot).
+- **[S: oMLX / Apple Metal] Memory-guard tuning on SSD-offloaded MoEs:** On 128 GB M5 Max serving 320B `GLM-5.3-Flash` at 128K, switching `--memory-guard` from `balanced` to `aggressive` eliminated 2,082 throttle events down to 0 and lifted prefill 3.7× (182 → 682 tok/s) with 0.0 MiB swap growth.
+- **[S: llama.cpp / Apple Metal] Keep Metal builds current & test `--poll 0`:** Moving `llama.cpp` Metal from `b12600` to `b12843` on M5 Max lifted `Groot-19B` 130.1 → 143.2 tok/s (+10.1%), `Ornith-35B` 135.1 → 145.9 tok/s, `Flint-40B` 106.7 → 115.2 tok/s, and `Nemotron-3.5-Bolt-74B` 19.6 → 55.8 tok/s (+2.85× decode, +3.57× prefill).
 - **[G] Memory outside the framework allocator causes OOMs.** Examples: a library scratchpad, a new primitive per shape, allocator fragmentation. Route scratchpads through the allocator, pad shapes to a few buckets, and use `expandable_segments:True`.
 - **[G] Leave headroom.** Over-allocating device memory on Arc livelocked the machine; keep ≥1.5 GB free. vLLM on unified memory checks `gpu_memory_utilization` against free *host* RAM.
 
