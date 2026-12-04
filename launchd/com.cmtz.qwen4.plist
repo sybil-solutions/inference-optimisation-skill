@@ -10,7 +10,9 @@
   </array>
   <key>EnvironmentVariables</key>
   <dict><key>HOME</key><string>__HOME__</string></dict>
-  <key>RunAtLoad</key><false/>
-  <key>KeepAlive</key><false/>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/qwen4/stdout.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/qwen4/stderr.log</string>
 </dict>
 </plist>
