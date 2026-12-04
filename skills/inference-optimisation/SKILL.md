@@ -32,7 +32,7 @@ Detailed references, read when needed:
 - `references/methodology.md`: measurement pitfalls and statistics.
 - `references/levers.md`: levers by area, ordered by typical payoff, with measured evidence.
 - `references/gotchas.md`: engine- and hardware-specific traps.
-- `references/publishing.md`: qualification gates, pinning, poster and report.
+- `references/publishing.md`: qualification gates, pinning, publishing to the Local AI registry, poster and report.
 - `scripts/`: an engine-agnostic harness. It has a bench, ceiling calculator, memory watchdog, serialized queue and ledger.
 
 ## 0. Before touching anything
@@ -156,6 +156,7 @@ See `references/publishing.md`.
 - Pin weights by revision, engine by image digest or source commit, and kernels by commit. Build the published artifact from those pins in a clean checkout, never from a dirty tree.
 - Run the acceptance gates on the clean build: load, chat, reasoning, tools round-trip, a long-context needle, and speed.
 - Then A/B the clean build against your best image to prove they match.
+- **Where to publish:** the [Local AI registry](https://github.com/sybil-solutions/local-ai-registry) takes tuned recipes. Freeze the launch you benchmarked, run its lab against your running server (`lab.py try … --on endpoint`), commit the recipe and run record it writes unchanged, and open a pull request. The exact steps are in `references/publishing.md`, section 7.
 - Report which numbers come from which harness. Gate numbers (e.g. thinking on, first 30 s) and hill-climb numbers (thinking off, medians) are not comparable.
 
 ## 5. Reporting to the user

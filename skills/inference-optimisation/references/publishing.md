@@ -54,7 +54,27 @@ A tuned config is only useful if someone else can rebuild it and get the same re
 - **Grep the bundle** for secrets, credential-file paths, tokens, personal emails and home-directory usernames before pushing.
 - **State in the README** which numbers come from the gates and which from the hill-climb harness, and how each was measured.
 
-## 7. Results card or poster (optional)
+## 7. Publishing to the Local AI registry
+
+The [Local AI registry](https://github.com/sybil-solutions/local-ai-registry) is where tuned recipes are published: one recipe per card and model, each backed by a run that passed six checks on that card. Its site and plugin offer the recipe to everyone with the same hardware. The steps below are complete on their own; the registry's README ([Adding or updating a recipe](https://github.com/sybil-solutions/local-ai-registry#adding-or-updating-a-recipe)) is the authority if they ever differ.
+
+1. **Clone the registry and branch from its current main.**
+2. **Freeze the launch you benchmarked** in `registry/launches/<id>.json`: the same arguments and environment as your best config, weights as `<repo>@<full commit>`, `ctx`, `seqs` and the port.
+   - A container image is pinned by digest and must come from a builder the registry admits (`lab/image_trust.py`). A pull request cannot admit its own image.
+   - Anything else is a host launch (`"kind": "host"`): pin the engine by source commit, or by a release download with its sha256, and listen on `127.0.0.1`. This is the route for your own engine build.
+   - Copy the shape of an existing launch for the same engine. Never write a recipe file by hand.
+3. **Start the server exactly as the launch says and run the registry's lab against it:**
+   ```bash
+   python3 lab/lab.py try <repo>@<commit> --model <model id> --engine <launch id> --card <card id> \
+       --on endpoint --endpoint http://127.0.0.1:<port> --gpu "<your GPU>"
+   ```
+   It runs the six gates of section 4 (speed floor: 15 tok/s, counted with the tokenizer). If all pass it writes the recipe under `registry/recipes/` and a run record under `lab/runs/`.
+4. **Commit the recipe and the run record exactly as written** (`git add -f lab/runs/<file>.json`; the folder is git-ignored). The proof's `log` is a hash of the record. If you edit the record, or change the launch after the run, they no longer match and the run has to be repeated.
+5. **Name the model honestly.** A fine-tune or an abliterated build gets its own entry in `registry/models.json`, not the base model's id. A new card needs a card file; copy an existing one for the same vendor.
+6. **Add the evidence** under `data/sources/<name>/`: `PLAN.md`, `THEORY.md`, the ledger, and build and server logs. Then run `make` and `make check`.
+7. **Open the pull request.** Say which numbers are the lab's (one streamed answer, first 30 s) and which are this harness's (medians), as in section 6.
+
+## 8. Results card or poster (optional)
 
 - Use medians, not best runs, and show honest `was X → now Y (+Z%)` deltas.
 - Label cold vs warm and single runs vs medians.

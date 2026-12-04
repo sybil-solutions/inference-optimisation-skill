@@ -84,7 +84,7 @@ The skill has three parts:
 - [`methodology.md`](skills/inference-optimisation/references/methodology.md): measurement traps. Chunk-counted tokens, mis-sized prompts, acceptance counters, drift, unified-memory accounting.
 - [`levers.md`](skills/inference-optimisation/references/levers.md): every lever with measured evidence. It is tagged general vs stack-specific.
 - [`gotchas.md`](skills/inference-optimisation/references/gotchas.md): known traps in vLLM, SGLang, llama.cpp and ExLlama, and on Intel, NVIDIA, Apple and AMD hardware.
-- [`publishing.md`](skills/inference-optimisation/references/publishing.md): pinning, clean builds, the six acceptance gates, proving the build matches the best, results cards.
+- [`publishing.md`](skills/inference-optimisation/references/publishing.md): pinning, clean builds, the six acceptance gates, proving the build matches the best, publishing to the Local AI registry, results cards.
 
 **[`scripts/`](skills/inference-optimisation/scripts): a small, engine-agnostic harness.** It is standard-library Python plus bash.
 - `bench.py` benchmarks any OpenAI-compatible server. It measures:
@@ -141,6 +141,18 @@ python3 $S/scripts/bench.py show                                            # le
   - Keep sampling on the GPU.
 - **Prove full-context stability** with exact-match needles and a concurrent full-KV soak before calling anything "best".
 - **Write down failures.** Most of the value in `PLAN.md` is the list of things that did *not* work and why.
+
+## Publishing what you found
+
+A tuned server helps one machine. Published as a recipe, it helps everyone with the same card. The [Local AI registry](https://github.com/sybil-solutions/local-ai-registry) ([local.sybilsolutions.ai](https://local.sybilsolutions.ai)) holds one tested recipe per card and model, and its site, SDKs and plugin hand that recipe to people with matching hardware.
+
+From a hill-climbed best to a registry recipe:
+
+1. Freeze the launch you benchmarked in the registry's `registry/launches/`, with weights and engine pinned.
+2. Start the server and run the registry's lab against it: `python3 lab/lab.py try <repo>@<commit> --model <id> --engine <launch id> --card <card> --on endpoint --endpoint http://127.0.0.1:<port>`. It runs six gates: load, chat, reasoning, tools, context, and decode at 15 tok/s or more.
+3. Commit the recipe and the run record it writes, unchanged, add your `PLAN.md`, `THEORY.md` and ledger as evidence, run `make check`, and open a pull request.
+
+[`references/publishing.md`](skills/inference-optimisation/references/publishing.md) has every step, and the agent follows it when you ask it to publish. If you start from the registry instead, its README sends you here for the tuning and lists the same steps.
 
 ## Contributing
 

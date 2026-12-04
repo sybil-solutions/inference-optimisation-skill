@@ -84,6 +84,7 @@ Rules for the report:
   - prove the clean build matches the best;
   - grep for secrets;
   - open a PR from the current main.
+- The usual place to publish is the [Local AI registry](https://github.com/sybil-solutions/local-ai-registry): freeze the launch you benchmarked, run its `lab.py try … --on endpoint` against the running server, and commit the recipe and run record it writes, unchanged. `references/publishing.md`, section 7, has every step.
 
 ## When the user says "take it down" or "free the GPU"
 
