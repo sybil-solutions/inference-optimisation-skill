@@ -350,12 +350,12 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0] not in ("run", "show"):
         sys.exit(__doc__)
-    if a[0] == "show":
-        show(*(a[1:2]))
-    else:
-        opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-        try:
+    try:
+        if a[0] == "show":
+            show(*(a[1:2]))
+        else:
+            opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
             result = run(a[1], long_ctx=int(opt("--long")) if opt("--long") else None, skip_cn="--skip-cN" in a, reps=int(opt("--reps", 6)))
             sys.exit(0 if result["ok"] else 1)
-        except Exception as e:
-            sys.exit(type(e).__name__ + ": benchmark failed (command and exception details suppressed)")
+    except Exception as e:
+        sys.exit(type(e).__name__ + ": benchmark failed (command and exception details suppressed)")

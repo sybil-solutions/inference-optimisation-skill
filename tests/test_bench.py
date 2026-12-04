@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import socket
 import sys
 import tempfile
 import threading
@@ -73,6 +74,36 @@ class BenchTests(unittest.TestCase):
             server.shutdown()
             worker.join()
             server.server_close()
+
+    def test_real_native_process_cli_lifecycle_and_credential_echo(self):
+        fixture = Path(__file__).with_name("fake_server.py").read_text()
+        executable = Path(self.temp.name) / "llama-server"
+        executable.write_text("#!" + sys.executable + "\n" + fixture)
+        executable.chmod(0o700)
+        with socket.socket() as reservation:
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+        self.cfg.update(base_url=f"http://127.0.0.1:{port}",
+                        launch=["llama-server", str(port)], health_timeout_s=5)
+        env = dict(os.environ, PATH=self.temp.name + os.pathsep + os.environ.get("PATH", ""))
+        try:
+            result = subprocess.run([sys.executable, str(SCRIPTS / "bench.py"), "run", self.write_config(), "--reps", "1"],
+                                    env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            ledger = Path("ledger.jsonl").read_text()
+            self.assertTrue(json.loads(ledger)["ok"])
+            self.assertIn("startup_s", json.loads(ledger))
+            self.assertNotIn(self.key, result.stdout + result.stderr + ledger)
+            pid = int(Path("server.pid").read_text())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)
+        finally:
+            # Clean up the fixture if a regression prevents the harness from doing so.
+            if Path("server.pid").exists():
+                try:
+                    os.kill(int(Path("server.pid").read_text()), 15)
+                except ProcessLookupError:
+                    pass
 
     def test_no_header_without_key(self):
         with patch.dict(os.environ, {}, clear=True):
