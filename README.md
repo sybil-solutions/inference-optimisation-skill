@@ -127,6 +127,29 @@ bash $S/scripts/queue.sh base cand base                                     # in
 python3 $S/scripts/bench.py show                                            # ledger table
 ```
 
+## Authentication and command configuration
+
+Set `BENCH_API_KEY` in the benchmark process environment through your secret manager.
+The harness sends `Authorization: Bearer` on health and chat requests. Leave the variable
+unset for an unauthenticated local server. Never put a key in JSON, launch arguments,
+command echoes, or saved logs. Request errors omit server-provided details, and child
+stdout/stderr are suppressed to prevent credential echoes.
+
+JSON commands must be nonempty arrays of strings. The fixed allowlist is:
+
+- `launch`: `llama-server` or `mlx_lm.server` (foreground native processes).
+- `stop`: `kill -TERM PID`, for one explicit server PID greater than 1.
+- `memory.probe`: exactly `["python3", "mem_macos.py"]`, resolved to the bundled probe
+  with the harness's Python interpreter, independent of the experiment directory.
+
+Shells, arbitrary Python programs, executable paths, and shell metacharacters are rejected
+before any process starts. Use a trusted `PATH` containing your installed native engines.
+Native launches are terminated gracefully after the benchmark, including failed runs;
+existing servers remain running unless an explicitly configured watchdog trips. A failed
+probe also stops the run. External-server watchdogs require an explicit `stop` command.
+Drain other clients before a run; a watchdog trip is an emergency stop, and the harness
+never escalates to a forced kill if graceful shutdown times out.
+
 ## Principles that carried the most weight
 
 - **Ceilings first.** If you don't know the maximum, you can't tell whether 53 tok/s is great or bad, or whether "100 tok/s" is possible.
