@@ -1,0 +1,30 @@
+{
+  "name": "mlx-mac-baseline",
+  "base_url": "http://127.0.0.1:8081",
+  "model": "/path/to/mlx-model",
+  "launch": [
+    "mlx_lm.server",
+    "--model",
+    "/path/to/mlx-model",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8081"
+  ],
+  "health_timeout_s": 900,
+  "concurrency": 1,
+  "prefill_lengths": [
+    1024,
+    2048
+  ],
+  "temperature": 0.6,
+  "memory": {
+    "cap_gib": 24,
+    "probe": [
+      "python3",
+      "mem_macos.py"
+    ],
+    "interval_s": 3
+  },
+  "require_ac": true
+}

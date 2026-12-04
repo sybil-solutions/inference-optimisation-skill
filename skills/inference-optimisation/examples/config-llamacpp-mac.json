@@ -1,0 +1,38 @@
+{
+  "name": "llamacpp-mac-baseline",
+  "base_url": "http://127.0.0.1:8080",
+  "model": "default",
+  "launch": [
+    "llama-server",
+    "--model",
+    "/path/to/model.gguf",
+    "--alias",
+    "default",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8080",
+    "--n-gpu-layers",
+    "99",
+    "--ctx-size",
+    "8192",
+    "--parallel",
+    "2"
+  ],
+  "health_timeout_s": 900,
+  "concurrency": 2,
+  "prefill_lengths": [
+    1024,
+    2048
+  ],
+  "temperature": 0.6,
+  "memory": {
+    "cap_gib": 24,
+    "probe": [
+      "python3",
+      "mem_macos.py"
+    ],
+    "interval_s": 3
+  },
+  "require_ac": true
+}

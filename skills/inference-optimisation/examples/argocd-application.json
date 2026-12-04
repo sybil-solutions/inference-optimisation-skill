@@ -1,0 +1,20 @@
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {
+    "name": "inference-stub",
+    "namespace": "argocd"
+  },
+  "spec": {
+    "project": "replace-with-approved-project",
+    "source": {
+      "repoURL": "https://example.invalid/approved-gitops-repo.git",
+      "targetRevision": "REPLACE_WITH_REVIEWED_COMMIT",
+      "path": "skills/inference-optimisation/examples/kubernetes"
+    },
+    "destination": {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "inference"
+    }
+  }
+}
