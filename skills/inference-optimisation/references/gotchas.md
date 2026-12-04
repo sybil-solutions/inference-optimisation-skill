@@ -10,7 +10,7 @@ These were found the hard way. Versions matter; re-check on newer releases.
 - **Very large images can crash vision encoders.** Cap the longest edge.
 - **Gateway or proxy timeouts** (often 600 s) cut off long-context tests. Test against the engine directly. Retry only on dropped connections, never on timeouts.
 - **Shells and agents:** `pkill -f pattern` can kill the shell that runs it, and `pgrep -f` can wait on itself. Kill by PID.
-- **Agent restarts** kill child processes. Detach long jobs (`setsid nohup … & disown`) and make them resumable.
+- **Agent restarts** kill child processes. Detach long jobs (`nohup … &`) and make them resumable.
 
 ## vLLM
 
@@ -45,6 +45,13 @@ These were found the hard way. Versions matter; re-check on newer releases.
 
 - On ROCm, HIP graphs leaked until crash. Disabling them was stable at 115.6 tok/s.
 - A busy host CPU costs GPU decode on laptops: 107 → 75 tok/s.
+
+## Coverage gaps
+
+- **TensorRT-LLM:** no validated recipe, engine-specific regression tests or measured baseline in this skill.
+- **Apple Silicon:** native llama.cpp/MLX examples and mocked macOS probe tests exist, but hardware
+  qualification, long-context soak results and exact per-process Metal allocation accounting
+  are still gaps. The anecdotes below do not establish comprehensive support.
 
 ## Hardware
 

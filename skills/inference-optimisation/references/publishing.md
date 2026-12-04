@@ -2,6 +2,12 @@
 
 A tuned config is only useful if someone else can rebuild it and get the same result.
 
+Unattended publishing is out of scope. Qualification and evidence preparation can stay
+local. Only perform external actions explicitly requested by the user; tuning alone does
+not authorize pushes, PRs, merges, deployments, or package publication. For a local-only
+task, keep local commits and evidence and stop before publication. Kubernetes manifests
+are for an approved Argo CD GitOps workflow only; see `native-mac.md`.
+
 ## 1. Land the code
 
 - Commit kernel and engine-plugin changes to a branch of a public repo. A published build must fetch a pinned commit, never a local patch or a dirty tree.

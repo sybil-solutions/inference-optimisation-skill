@@ -6,6 +6,11 @@ Paste the block below as the task for a coding agent with shell access on the ma
 
 You are optimising the serving speed of a local LLM on this machine. Use the `inference-optimisation` skill. If your harness doesn't load skills, read `skills/inference-optimisation/SKILL.md` now, and read its `references/` files when the skill points to them. Follow its ground rules exactly.
 
+Scope: tune locally controlled servers only. Bedrock/LiteLLM-hosted API tuning, Colab as
+a primary target, and unattended publishing are out of scope. Keep results local unless
+I explicitly request an external action. TensorRT-LLM and Apple Silicon coverage remain
+known gaps; native Mac examples are not hardware-qualified performance evidence.
+
 ## Target
 
 - **Model:** `<model name / repo @ revision>`, quantization `<e.g. EXL3 4bpw / GGUF Q4_K_M / AWQ / FP8 / MLX 4-bit>`
@@ -43,7 +48,7 @@ You are optimising the serving speed of a local LLM on this machine. Use the `in
    - the memory watchdog on;
    - drain requests before stopping a server, never force-kill mid-batch;
    - detach long queues so they survive restarts.
-5. **Credentials:** if a sudo password or token is needed, ask once, through your harness's secret mechanism. Store it in a mode-600 file and never print it, commit it, or put its path in anything published.
+5. **Credentials:** supply benchmark API auth through `BENCH_API_KEY` in the environment, using your harness's secret mechanism. Never echo it, put it in JSON or command arguments, or commit it.
 6. **Cadence:** if told "don't stop", keep looping. When three levers in a row land inside noise, write a STATUS/plateau section in `PLAN.md` and keep going at a slower cadence: profile, then try kernel-level levers. Otherwise, hand back at the plateau.
 7. **Afterwards:** restore the best server on its usual port, unless the user asked for the GPU to be freed.
 
@@ -67,7 +72,7 @@ Then:
 - **Known limitations,** e.g. decode stalls during a long prefill.
 - **System state you changed:**
   - power profile;
-  - running containers;
+  - running servers;
   - uncommitted code;
   - branches that must not be deleted;
   - files to clean up.
@@ -77,7 +82,7 @@ Rules for the report:
 
 - Use medians, not best runs. Label single runs.
 - Never mix numbers from different harnesses without saying which is which.
-- If asked to publish, follow `references/publishing.md`:
+- Only if explicitly asked to publish (never unattended), follow `references/publishing.md`:
   - land the code on a pinned commit;
   - build cleanly from pins;
   - run the acceptance gates;

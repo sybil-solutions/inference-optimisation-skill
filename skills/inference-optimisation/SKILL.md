@@ -1,17 +1,18 @@
 ---
 name: inference-optimisation
 description: >
-  Hill-climb the serving speed of a local LLM on any hardware (NVIDIA, AMD, Intel,
+  Hill-climb the serving speed of a locally controlled LLM across hardware (NVIDIA, AMD, Intel,
   Apple, unified-memory laptops, multi-GPU) and any quantization (GGUF, EXL2/EXL3,
   AWQ/GPTQ, FP8, MLX, BF16): single-user and concurrent decode tok/s, speculative
   decoding, prefill tok/s, KV cache size, startup time and TTFT, under a memory cap
   and with full-context stability. Computes the theoretical ceiling first, runs
   noise-controlled A/B experiments, keeps a ledger, and qualifies the winner before
-  publishing it. Use when asked to optimise, tune, speed up, benchmark or hill-climb
-  a model server (vLLM, SGLang, llama.cpp, ExLlama/TabbyAPI, MLX, TensorRT-LLM...),
+  an explicitly requested publication. Use when asked to optimise, tune, speed up, benchmark or hill-climb
+  a model server (vLLM, SGLang, llama.cpp, ExLlama/TabbyAPI, MLX...),
   to find the maximum possible tok/s on a machine, or to publish a tuned recipe.
   Triggers: hill climb, tok/s, decode speed, prefill speed, MTP, EAGLE, draft model,
   speculative decoding, KV cache, TTFT, startup time, theoretical maximum.
+  Excludes Bedrock/LiteLLM-hosted API tuning, Colab as a primary target, and unattended publishing.
 ---
 
 # Inference optimisation (hill-climbing a model server)
@@ -24,13 +25,23 @@ The loop is:
 3. Change one thing.
 4. Measure it against controls.
 5. Keep it or reject it, and write down why.
-6. Repeat until the remaining gap needs work out of scope, then qualify and publish.
+6. Repeat until the remaining gap needs work out of scope, then qualify and report locally.
+   Publish only when explicitly requested by the user.
+
+Scope: tuning Bedrock/LiteLLM-hosted APIs, Colab as a primary target, and unattended
+publishing are out of scope. A tuning request does not authorize pushes, PRs, merges,
+deployments or package publication. Preserve any local-only constraint.
+
+Known gaps: TensorRT-LLM lacks a validated recipe and tests. Apple Silicon has native
+examples and mocked platform tests, but hardware performance, full-context stability and
+exact Metal allocation accounting remain unqualified. Do not present these as proven coverage.
 
 Detailed references, read when needed:
 
 - `references/ceilings.md`: how to compute theoretical maxima. It includes a worked example.
 - `references/methodology.md`: measurement pitfalls and statistics.
 - `references/levers.md`: levers by area, ordered by typical payoff, with measured evidence.
+- `references/native-mac.md`: native llama.cpp/MLX recipes, command restrictions and the Argo CD-only Kubernetes stub.
 - `references/gotchas.md`: engine- and hardware-specific traps.
 - `references/publishing.md`: qualification gates, pinning, poster and report.
 - `scripts/`: an engine-agnostic harness. It has a bench, ceiling calculator, memory watchdog, serialized queue and ledger.
@@ -89,9 +100,9 @@ Report progress as a percentage of the practical ceiling. If the user's target i
    - Restore any profile you changed when you finish, and tell the user.
 4. **Run one GPU job at a time.** Serialize them with a lock (`scripts/queue.sh`).
    - Never use `pkill -f`/`pgrep -f` patterns that can match your own shell.
-   - Detach long queues (`setsid nohup … &`) so they survive agent restarts.
+   - Detach long queues (`nohup … &`) so they survive agent restarts.
 5. **Enforce the memory cap with a watchdog** that kills the run.
-   - On unified memory, GPU allocations do not show in cgroup counters or MemAvailable. Measure driver residency (e.g. `drm-resident-*` in `/proc/<pid>/fdinfo`, `nvidia-smi`, or `ioreg`/`vm_stat` on Apple) plus process anonymous memory.
+   - On unified memory, GPU allocations do not show in cgroup counters or MemAvailable. On Linux measure driver residency plus process anonymous memory. On Apple use the whole-system `sysctl`/`vm_stat` probe with headroom; it is an estimate, not exact Metal allocation accounting. See `references/methodology.md`.
 6. **Stability gates.** A config is only "best" after it passes:
    - a long-context retrieval run, with needles in a ~50% then ~100% context document, found exactly;
    - a soak with concurrent full-length requests, if the KV pool is sized for N users;
@@ -99,7 +110,7 @@ Report progress as a percentage of the practical ceiling. If the user's target i
 7. **Never force-kill a server mid-batch.** Abort requests, wait for the drain, then stop with a timeout. A forced stop mid-prefill has caused GPU driver faults.
 8. **Verify outputs, not just speed.** Flag degenerate or looping output, failed requests and an idle GPU. A suspiciously fast result is usually broken output.
 9. **Log everything in `PLAN.md`,** including failures and why they failed. Negative results are the most reusable output.
-10. **Secrets:** never ask twice for a credential the user already saved. Never print it, and never copy it or its path into anything published.
+10. **Secrets:** use `BENCH_API_KEY` from the environment for benchmark Bearer auth, never JSON or command arguments. Never ask twice for a credential the user already saved. Never print it, and never copy it or its path into anything published.
 
 ## 3. The loop
 
@@ -149,8 +160,9 @@ Declare a plateau when three consecutive levers land inside noise. Write a STATU
 
 Then keep the loop alive at a slower cadence if the user said "don't stop", or hand back.
 
-## 4. Qualify and publish
+## 4. Qualify locally; publish only on explicit request
 
+Keep evidence local unless the user authorizes publication. Unattended publishing is out of scope.
 See `references/publishing.md`.
 
 - Pin weights by revision, engine by image digest or source commit, and kernels by commit. Build the published artifact from those pins in a clean checkout, never from a dirty tree.

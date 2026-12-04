@@ -17,7 +17,7 @@ It encodes how we actually got these speedups. It is not a list of flags. The wo
 3. Measure against interleaved controls.
 4. Log every result, including the failures.
 5. Gate on long-context retrieval.
-6. Qualify a clean, pinned build before publishing.
+6. Qualify a clean, pinned build; publish only when the user explicitly requests it.
 
 It works with Claude Code and any agent that loads `SKILL.md`-style skills. Any model can also follow it from [`PROMPT.md`](PROMPT.md).
 
@@ -70,7 +70,7 @@ The skill makes the agent compute this up front, so it can tell you early when a
           │                    and regresses nothing by >3%
           ▼
   long-context needle gate ─▶ concurrent full-KV soak ─▶ plateau? ─▶ pinned clean build
-                                                                      ─▶ acceptance gates ─▶ publish
+                                                                      ─▶ acceptance gates ─▶ report (publish only if requested)
 ```
 
 The skill has three parts:
@@ -116,6 +116,24 @@ Then ask, for example:
 - "what's the theoretical max tok/s for this model on this machine?"
 
 Other agents: point them at `skills/inference-optimisation/SKILL.md`, or paste [`PROMPT.md`](PROMPT.md) as the task prompt.
+
+## Scope and known coverage gaps
+
+This skill tunes locally controlled model servers. Tuning **Bedrock or LiteLLM-hosted
+APIs** is out of scope: the harness cannot control their underlying engines. **Colab as
+a primary target** and **unattended publishing** are also out of scope. Qualification
+produces local evidence; pushing, opening PRs, merging, deploying, or publishing packages
+requires an explicit user request for that action. A local-only request stays local.
+
+**TensorRT-LLM and Apple Silicon coverage are known gaps.** TensorRT-LLM has no validated
+recipe or regression coverage here. Apple Silicon now has native llama.cpp/MLX examples,
+portable locking and a mocked memory-probe test, but no hardware-qualified performance,
+full-context soak, or exact per-process Metal memory accounting. Examples do not establish
+engine compatibility or speedups on every version.
+
+See [native Mac recipes and the Argo CD-only stub](skills/inference-optimisation/references/native-mac.md)
+for setup and the example manifests. The previous privileged container launch recipe has
+been replaced with native Mac configs.
 
 ## Quick start without an agent
 
@@ -165,6 +183,19 @@ never escalates to a forced kill if graceful shutdown times out.
   - Keep sampling on the GPU.
 - **Prove full-context stability** with exact-match needles and a concurrent full-KV soak before calling anything "best".
 - **Write down failures.** Most of the value in `PLAN.md` is the list of things that did *not* work and why.
+
+## Tests
+
+The pinned base had no test suite or test runner configuration. The regression suite uses
+only the Python standard library. From the repository root, run:
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+Tests include a real local HTTP server, real competing queue processes and crash recovery,
+mocked macOS counters, command rejection, credential-output checks, and ceiling regressions.
+No model downloads, GPU, cluster or external service is needed. Queue tests target macOS/Linux.
 
 ## Contributing
 
