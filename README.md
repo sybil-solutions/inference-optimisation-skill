@@ -96,8 +96,9 @@ The skill has three parts:
 
   It flags looping output, failed requests and runs on battery. Token counts come from server usage stats, never from streamed chunks, and everything lands in `ledger.jsonl`.
 - `ceiling.py` computes the theoretical ceilings from a JSON of measured bandwidth and FLOPs plus component sizes.
-- `queue.sh` is a serialized, detachable run queue, for interleaving control/candidate/control runs.
-- `mem.sh` reports a container's real footprint. That includes driver residency on unified-memory GPUs, which cgroups don't see.
+- `queue.sh` wraps `run_queue.py`, a serialized, detachable queue for interleaving control/candidate/control runs on macOS and Linux. POSIX `lockf` releases automatically on process exit; leave the lock file in place, even after a crash. All queues on one host must use the same `QUEUE_LOCK`.
+- `mem_macos.py` estimates whole-system non-reclaimable unified memory from `sysctl` and `vm_stat`. See the [memory methodology](skills/inference-optimisation/references/methodology.md) for limits and Metal working-set guidance.
+- `mem.sh` remains a standalone Linux container diagnostic; it is not an allowed JSON probe.
 
 ## Install
 

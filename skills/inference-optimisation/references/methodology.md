@@ -44,8 +44,19 @@ Most "wins" and "regressions" in inference tuning are measurement errors. In eve
 ## Memory
 
 - On unified memory (Apple, Intel/AMD iGPU, GB10/Spark-class), GPU allocations bypass cgroup accounting. A MemAvailable delta showed 14 GiB where the real footprint was 29.4 GiB.
-- Sum driver residency (Linux DRM: `drm-resident-*` in `/proc/<pid>/fdinfo`, deduplicated by `drm-client-id`) plus cgroup `anon`.
-- Track the peak with a ~1–5 s sampler, and kill the run at the cap.
+- On Linux, sum driver residency (Linux DRM: `drm-resident-*` in `/proc/<pid>/fdinfo`, deduplicated by `drm-client-id`) plus cgroup `anon`.
+- On macOS, `scripts/mem_macos.py` reads `sysctl -n hw.memsize` and `vm_stat` using the
+  reported page size (including 16 KiB Apple Silicon pages). It reports physical RAM
+  minus free, inactive and speculative pages: a whole-system non-reclaimable estimate
+  including wired and compressed memory. It includes other apps, and is not an exact
+  model footprint or a substitute for Metal allocation telemetry. Do not add process
+  RSS to this system total: that double-counts memory.
+- Record Metal's `recommendedMaxWorkingSetSize` from the engine/device inventory when
+  available; it is a recommended GPU working-set budget, not total RAM or current usage.
+  Choose a cap with OS headroom and respect the smaller device budget. The probe does
+  not guess this recommendation from a fixed percentage or change wired-memory limits.
+- Track the peak with a ~1–5 s sampler, and stop the run at the cap. A failed probe fails
+  the run instead of silently disabling the watchdog.
 
 ## Profiling
 
