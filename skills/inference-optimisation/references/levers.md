@@ -85,3 +85,17 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
   - lookup-table codebooks (4× slower than ALU decode);
   - LSC prefetch (noise);
   - async scheduling (0%).
+
+## AMD RDNA3 + Strata — Qwen4-35B-A3B Q4_K_XL (RX 7900 XTX 24 GB)
+
+- **[S: Strata] Splitting decode and prefill across engines.** Same GGUF pack: official `strata-q4-lite`
+  0.1.74.1 = 4,201–4,772 tok/s prefill (−15% decode), community 0.1.73 + rdna fix = 136.5 tok/s decode
+  (3.5–3.8k prefill). Keep one profile per job.
+- **[S: Strata, custom engine] `STRATA_Q8_PACKED=0` + `STRATA_MMVF_ROWS=0`**: +2.0% / +1.5% c1 individually,
+  +3.1% combined (validated against interleaved controls), no prefill regression.
+- **[S: Strata] MTP depth:** `--spec 3` beat 4 by 3.5% on decode; 2/5/6/8 lost. Sweep per model, not per card.
+- **[S: Strata] KV `k8v4`/`q4_0`**: the memory win does not translate to speed (decode −1.5%) and prefill
+  requests failed; do not chase it without a prefill path that supports the format.
+- **[S: Strata] Prefill chunk 4,096–32,768** was neutral on this hybrid model; keep the installed default 8,192.
+- **[G] Duplicate-baseline control:** a repeated baseline inside the context phase moved +1.8%, so every
+  sub-2% “win” was re-tested; only the +3.1% combo survived. Interleaving is what makes small gains legible.
