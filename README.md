@@ -34,6 +34,7 @@ Results from the hill-climbs this skill was distilled from. Every number was mea
 | **RTX 3090** | Qwen3.6-35B-A3B EXL3 3 bpw + MTP | **251.7 / 357.9 tok/s**, 1 user |
 | **RTX 3090** | Flash-Next EXL3, 256K context | MTP: 45.5 → **65.6 tok/s** |
 | **4× H200 NVL** | DeepSeek-V4.1-Flash, vLLM + speculative decoding | Crashed under load → **229.1 tok/s** decode, **17,546 tok/s** prefill; all six gates pass |
+| **RX 7900 XTX 24 GB** (RDNA3, gfx1100) | Qwen4-35B-A3B, UD-Q4_K_XL, Strata (community 0.1.73 + rdna fix / official 0.1.74.1) | Decode, 1 user (MTP spec 3, Q8_PACKED/MMVF_ROWS off): 132.4 → **136.5 tok/s** (+3.1%)<br>TTFT short: 170 → **160 ms**<br>Prefill 2.8K/21.5K/86K: 2,445/3,583/3,741 → **2,464/3,628/3,776 tok/s**<br>Encode with the official 0.1.74.1 engine: **4,201–4,772 tok/s** at 28K–245K (decode −15%)<br>Needles: **3/3 @ 129K**, **3/3 @ 249K** |
 
 Sources:
 

@@ -56,3 +56,22 @@ These were found the hard way. Versions matter; re-check on newer releases.
 - **Apple silicon:** bandwidth-poor chips (base M-series) lose with deep speculation. The GPU wired-memory limit (`iogpu.wired_limit_mb`) caps usable memory.
 - **NVIDIA Ampere has no FP8 units;** INT4 (AWQ/GPTQ/EXL) wins when bandwidth-bound.
 - **Hybrid GDN/SSM state dtype:** fp16 state produced `!!!` garbage on one SGLang XPU build, while another engine stored it in fp16 without issue. Verify output after changing the state dtype.
+
+## AMD RDNA3 + Strata (measured on RX 7900 XTX, gfx1100)
+
+- **`bench.py`'s `on_ac()` counts peripheral batteries.** A Logitech `hidpp_battery_0` (`scope=Device`,
+  `online=0`) is the only `online` supply on many desktops, so every run was flagged `ON_BATTERY` and
+  `ok: false` (~30 minutes of runs voided across two VOID phases). Count only `scope=System` supplies (PR #26 does this).
+- **KV format is not a free lever on this engine.** `--kv k8v4` (9.4 KiB/token) and `--kv q4_0`
+  (7.0 KiB/token) reduce bytes and enlarge the window, but decode dropped 1.4–1.6% and the cold-prefill path
+  failed in the harness (request errors). Rejected regardless of the memory saving.
+- **The custom bring-up engine and the official shape engine split the metrics.** With the same GGUF pack,
+  official `strata-q4-lite` 0.1.74.1 is +18–27% at prefill but −15% at decode. Run two profiles (chat vs
+  long-document), not one; they cannot run at once on 24 GB.
+- **`STRATA_PLE_BATCH=0` costs ~17% prefill** on this model (PLE streaming path). Keep it on.
+- **`STRATA_TSUM=0` costs ~3% decode** here; keep it on. `STRATA_Q8_PACKED=0` and `STRATA_MMVF_ROWS=0` are
+  worth ~1–2% decode each on the custom engine (verified together, +3%).
+- **MTP depth is workload-dependent even on one model:** `--spec 4` → `--spec 3` gave +3.5% in screening;
+  `2`, `5`, `6`, `8` did not. Sweep it, do not assume deeper is better.
+- **The official engine's startup check is useful evidence:** `the rdna read matches the plain read ...
+  max diff 9.54e-07` on gfx1100 means the geometry-derived `rdna_gr` fix is active (no fallback path).
