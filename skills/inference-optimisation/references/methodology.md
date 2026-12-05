@@ -23,6 +23,7 @@ Most "wins" and "regressions" in inference tuning are measurement errors. In eve
 - **When comparing engines,** run them on the same card on the same day, back to back. Accept "B is faster" only if a bootstrap 95% CI of median(B)/median(A) is above 1.0.
 - Discard cold first runs and the first boot after a JIT cache miss (36 vs 90 tok/s on one vLLM boot).
 - Microbenchmarks need interleaved min-of-N timing; clock ramp-up made one kernel look 2.5× slower than it was.
+- **Chain GPU memory copies for roofline bandwidth probes (especially Metal):** A single ~1 ms 256 MB Metal copy swung 195.8–445.6 GB/s from GPU clock ramp-up and dispatch overhead; chaining 32 back-to-back copies after warmup dropped jitter below 1% (524.6 GB/s M5 Max, 168.6 GB/s M1 Pro, 91.0 GB/s M2 Air).
 
 ## Speculative decoding specifics
 
@@ -45,6 +46,7 @@ Most "wins" and "regressions" in inference tuning are measurement errors. In eve
 
 - On unified memory (Apple, Intel/AMD iGPU, GB10/Spark-class), GPU allocations bypass cgroup accounting. A MemAvailable delta showed 14 GiB where the real footprint was 29.4 GiB.
 - Sum driver residency (Linux DRM: `drm-resident-*` in `/proc/<pid>/fdinfo`, deduplicated by `drm-client-id`) plus cgroup `anon`.
+- On macOS (no cgroups), track `vm_stat` wired/compressed/swapout deltas (`sysctl -n vm.swapusage`), `ioreg -r -c IOAccelerator` `"In use system memory"`, and server process-tree RSS, and record `sysctl -n iogpu.wired_limit_mb` (default `0`).
 - Track the peak with a ~1–5 s sampler, and kill the run at the cap.
 
 ## Profiling
