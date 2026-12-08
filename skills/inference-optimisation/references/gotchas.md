@@ -11,6 +11,8 @@ These were found the hard way. Versions matter; re-check on newer releases.
 - **Gateway or proxy timeouts** (often 600 s) cut off long-context tests. Test against the engine directly. Retry only on dropped connections, never on timeouts.
 - **Shells and agents:** `pkill -f pattern` can kill the shell that runs it, and `pgrep -f` can wait on itself. Kill by PID.
 - **Agent restarts** kill child processes. Detach long jobs (`setsid nohup … & disown`) and make them resumable.
+  - [S: llama.cpp HIP, gfx1030] Write job deadlines as absolute timestamps, not times of day. A night driver with the rule "start no job after 11:30" was started at 19:26, compared the time of day only, and skipped every job. [Data](https://github.com/andyguzmaneth/inkling-rx6800-hillclimb/blob/main/results/methodology-traps.md).
+- [S: llama.cpp HIP, gfx1030] **On a RAM-tight host, a cold start can be 10x slower than it looks.** A 13 GB GGUF with mmap loading: 8.1 s cold with a clean page cache, about 2.9 s warm. The same service started in 84 s while an unrelated CPU job held the host's RAM (20 GB host, swap in use). The most likely cause is that memory pressure had evicted the model's page cache. Test servers in the same state failed a 180 s health wait. Check host memory pressure before you blame the engine for a slow start. [Data](https://github.com/andyguzmaneth/inkling-rx6800-hillclimb/blob/main/results/startup-ttft.md).
 
 ## vLLM
 
@@ -38,6 +40,7 @@ These were found the hard way. Versions matter; re-check on newer releases.
 ## llama.cpp / GGML
 
 - Quantized KV (q8_0) can be much slower on models with few KV layers.
+  - [S: llama.cpp HIP, gfx1030] Look at which flash-attention path the quantized KV takes. Here the multi-token (verify) path converted all of the quantized K/V to f16 on every step, with its own buffer (+450 MiB at 112K). The single-token path read q8_0 blocks with 2-byte loads. A kernel that reads q8_0 blocks directly removed the conversion and its buffer, and beat f16 at 30K and 60K. See the KV dtype lever in `levers.md`.
 - MTP/draft support can fall below the no-draft baseline on hard prompts.
 - Check work-group sizes in backend kernels: a work-group of 1 in a SYCL copy kernel cost 7.8×.
 
