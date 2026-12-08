@@ -11,6 +11,7 @@ These were found the hard way. Versions matter; re-check on newer releases.
 - **Gateway or proxy timeouts** (often 600 s) cut off long-context tests. Test against the engine directly. Retry only on dropped connections, never on timeouts.
 - **Shells and agents:** `pkill -f pattern` can kill the shell that runs it, and `pgrep -f` can wait on itself. Kill by PID.
 - **Agent restarts** kill child processes. Detach long jobs (`setsid nohup … & disown`) and make them resumable.
+- **A background disk writer costs about 18% of decode when weights are mmapped.** Interleaved controls drifted 31.69 → 25.96 → 25.80 tok/s the moment an unrelated 160 GB download started, and the two later ones agree within 0.6%, so it was not noise: page-cache pressure evicts mmapped weight pages. Eager loading is immune. Void the batch and rerun on a quiet host.
 
 ## vLLM
 
@@ -37,7 +38,9 @@ These were found the hard way. Versions matter; re-check on newer releases.
 
 ## llama.cpp / GGML
 
-- Quantized KV (q8_0) can be much slower on models with few KV layers.
+- Quantized KV (q8_0) can be much slower on models with few KV layers. The penalty tracks the KV-layer fraction, not the dtype: on Qwen4-35B-A3B, which has KV in every layer, `q8_0` KV was part of the best 128K config and dropping to `q4_0` was −3.1% — the VRAM it freed bought three more expert layers, which only got back to parity.
+- **`-dev` has to be explicit when a second Vulkan device enumerates.** On a desktop with a discrete AMD card and an Intel iGPU, RADV and ANV both appear, and the iGPU silently takes layers. Pass `-dev Vulkan0` and check which device the log reports.
+- **Vision needs `--mmproj`,** a separate file in the same weights repository that is easy to miss. Without it the server loads and answers text normally, so the gap only shows up when an image is sent.
 - MTP/draft support can fall below the no-draft baseline on hard prompts.
 - Check work-group sizes in backend kernels: a work-group of 1 in a SYCL copy kernel cost 7.8×.
 
@@ -55,4 +58,6 @@ These were found the hard way. Versions matter; re-check on newer releases.
 - **Intel integrated GPUs and other unified-memory devices:** GPU memory is invisible to cgroups; see `methodology.md`. Battery and power profiles move results 8–10%.
 - **Apple silicon:** bandwidth-poor chips (base M-series) lose with deep speculation. The GPU wired-memory limit (`iogpu.wired_limit_mb`) caps usable memory.
 - **NVIDIA Ampere has no FP8 units;** INT4 (AWQ/GPTQ/EXL) wins when bandwidth-bound.
+- **AMD RDNA4 (gfx1201) on RADV / Mesa 26.3.1:** i-quant formats decode slower than k-quants in the GEMV path (IQ3_S was 8.6% slower than the *larger* IQ4_XS), so pick k-quants first. Host ROCm is not needed for the llama.cpp Vulkan backend, which matters on immutable distributions where layering packages is unwelcome.
+- **`nvme format --lbaf` on an Intel Optane P4800X (firmware E2010650) does not change the sector format, and takes the drive offline.** The firmware advertises 4096 B as "Relative Performance: Best" and 512 B as "Good", so switching looks worthwhile. First attempt: EIO after the kernel's 60 s admin timeout. With `nvme_core.admin_timeout=1200` it ran 10m42s and exited 0 — and then the namespace reported 0 B, the controller stopped answering admin commands, and the kernel logged `Disabling device after reset failure: -4`. Recovered with a PCIe hot-remove plus bus rescan (`/sys/bus/pci/devices/<bdf>/remove`, then `/sys/bus/pci/rescan`). The drive was healthy afterwards with 0 media errors — and the sector format was unchanged. Benchmark at the format you have.
 - **Hybrid GDN/SSM state dtype:** fp16 state produced `!!!` garbage on one SGLang XPU build, while another engine stored it in fp16 without issue. Verify output after changing the state dtype.

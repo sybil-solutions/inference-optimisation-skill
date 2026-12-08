@@ -27,16 +27,19 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
     - B70 / vLLM: c1 37.9 → 48.2 (+27%), with 512 of 1,940 blocks (98.6% coverage).
     - B390 / SGLang: +14%, with 256 blocks.
   - **The best draft length depends on concurrency and context:**
+    - RDNA4 (RX 9070 XT) / llama.cpp Vulkan, Qwen4-35B-A3B UD-IQ4_XS at 128K, c1: 43.34 (k=1), **47.40 (k=2)**, 45.41 (k=3), 40.77 (k=4), 34.86 (k=6) tok/s. Clean unimodal; the engine's default of 3 was 4% off the peak.
     - B70: k=4 won at c1, k=3 at c4, k=2 at c16 (+11%, because more streams fit).
     - B390 at 128K: 1 draft ran 29.6 tok/s vs 15.5 for 3 drafts, although 3 drafts won at short context.
     - Sweep the draft length per workload.
   - **Some MTP heads are weak beyond depth 1.** Ornith-1.5 accepted ~14% at depth 2, so its best was one draft. Measure acceptance per depth.
+  - **MTP does not transfer between models, even on the same machine and engine.** RX 9070 XT / llama.cpp Vulkan build 13043: the same lever is **+48%** on Qwen4-35B-A3B (31.69 → 47.40) and **−16.6%** on Qwen3.8-Flash-Next (13.89 → 11.59), 3 interleaved reps each. Resident memory rose by exactly the draft's own weight (35.73 → 39.55 GiB) while disk traffic stayed flat, so it is overhead the model's acceptance rate does not repay, not thrashing. "Enable MTP" is not advice.
   - **On bandwidth-poor devices or hard prompts, speculation can lose:**
     - Apple M4: 6.35 → 3.25 tok/s with 3 MTP drafts.
     - llama.cpp MTP on hard prompts: 36.7 vs 45.4 without it.
   - **Verify must use decode-style attention.** Sending k-query verifies to the prefill kernel made step time grow 3.5 ms per 1K tokens of context (47 → 104 ms at 16K). Running each verify row as a decode query: SGLang B70 c1 went 75.7 (vLLM) → 82.6 tok/s.
   - **Keep sampling on the GPU.** A CPU sampler added about 3 ms per step: +10% c1 on B390 when moved to the GPU.
 - **[G] Use fewer bytes per weight when bandwidth-bound.** Pick a quant format the hardware decodes natively. On an RTX 3090, AWQ-INT4 beat FP8 because Ampere has no FP8 units.
+  - **But smaller is not automatically faster.** On RADV / RDNA4, Qwen4-35B-A3B UD-IQ3_S ran **8.6% slower** than UD-IQ4_XS (43.34 vs 47.40 tok/s) while being 2.2 GB smaller and having a *higher* bandwidth ceiling (71 vs 59 tok/s). i-quant dequantisation in the GEMV kernels costs more than the bytes it saves. A decode ceiling that assumes pure bandwidth-bound behaviour will mislead you here.
 - **[G] Kernel thread counts and split-K tuned for one card are wrong for another.**
   - B70: 4096 → 1024 threads took code c1 from 48.5 to 56.9.
   - B390: 256 threads was a small win over defaults copied from a larger card.
@@ -56,6 +59,18 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
   - 32K-token turn-2 TTFT: 29 s → 0.95 s.
 - **[G] Memory outside the framework allocator causes OOMs.** Examples: a library scratchpad, a new primitive per shape, allocator fragmentation. Route scratchpads through the allocator, pad shapes to a few buckets, and use `expandable_segments:True`.
 - **[G] Leave headroom.** Over-allocating device memory on Arc livelocked the machine; keep ≥1.5 GB free. vLLM on unified memory checks `gpu_memory_utilization` against free *host* RAM.
+- **[G] For top-k MoE, aggregate throughput scales far worse than the stream count.** Dense weights are read once per step for all streams, but the *union* of routed experts grows with N: at top-8 of 256, four streams can touch up to 32 experts per step. Qwen4-35B-A3B on RDNA4: c1 45.81 → **c4 aggregate 56.96 tok/s, only 1.24×** for four streams. The same card can be a strong single-user server and a weak multi-user one; say which in a recipe.
+
+## Storage and the offload tier
+
+- **[G] While the working set fits, the medium is irrelevant. Once the model streams, NVMe QD1 latency predicts decode and peak bandwidth does not.** RX 9070 XT / 62 GiB DDR5 / llama.cpp Vulkan build 13043, the same checkpoint byte-for-byte on an Intel Optane P4800X (Gen3 x4) and a WD SN850P (Gen4 NAND), caches dropped before each run, arms interleaved, 3 reps, host RAM capped with a cgroup limit.
+  - Qwen3.8-Flash-Next UD-IQ1_S (66.4 GB), **48 GB cap — fits:** NAND 14.28 vs Optane 14.54 tok/s. 1.8% apart, inside one arm's own spread.
+  - The same file, **24 GB cap — streams:** 2.70 vs **10.18 tok/s (3.8×)**, at 95.7 vs 437.1 MB/s of disk read while decoding.
+  - GLM-5.3-Flash UD-IQ1_S (93 GB) at a 48 GB cap, where streaming is unavoidable: 1.00 vs **3.37 tok/s (3.4×)**. Optane was also far steadier: 3% run-to-run spread against the NAND drive's 23%, which shows up directly as jitter in an interactive session.
+  - **The NAND drive wins every deep-queue microbenchmark on this machine and still loses the real workload by 4×:** seq 1M QD32 6.9 vs 2.4 GB/s, rand 4K QD32×4 804K vs 524K IOPS. On-demand tensor reading is latency-bound at **shallow** queue depth, the one regime where Optane leads — rand 4K QD1 33.0K vs 12.2K IOPS, p99 55.6 vs 187.4 µs.
+  - So: **benchmark the access pattern, not the spec sheet.** If the engine issues a few dependent reads per token, QD1 latency is the number that predicts tok/s. Confounds, stated: different filesystems (ext4 vs btrfs) and different PCIe generations.
+- **[G] "Bigger than RAM" does not mean "disk-bound".** Top-k routing keeps the hot expert set far smaller than the file. That 66.4 GB checkpoint served 14.3 tok/s with only ~35.7 GiB resident and 1–4 MB/s of disk traffic. Measure the resident working set before sizing an offload tier, and before concluding a model does not fit.
+- Raw data for both of the above, with the configs, the fio protocol and the full experiment log: [khasinski/qwen4-rdna4-optane](https://github.com/khasinski/qwen4-rdna4-optane).
 
 ## Prefill
 
