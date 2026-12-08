@@ -34,6 +34,7 @@ Results from the hill-climbs this skill was distilled from. Every number was mea
 | **RTX 3090** | Qwen3.6-35B-A3B EXL3 3 bpw + MTP | **251.7 / 357.9 tok/s**, 1 user |
 | **RTX 3090** | Flash-Next EXL3, 256K context | MTP: 45.5 → **65.6 tok/s** |
 | **4× H200 NVL** | DeepSeek-V4.1-Flash, vLLM + speculative decoding | Crashed under load → **229.1 tok/s** decode, **17,546 tok/s** prefill; all six gates pass |
+| **RX 6800 16 GB** (RDNA2, gfx1030, sclk capped at 2000 MHz, 186 W) | Inkling 2 Mini, 13 GB GGUF (IQ4_NL / IQ2_S experts), llama.cpp fork (HIP, ROCm 7.2.4) + DFlash2 drafter | Decode, 1 user, no drafter: 22.6 (Vulkan, stock clock) → **94.6 tok/s**; 51.5 → 94.6 at the fixed 2000 MHz cap<br>Chat panel with DFlash2 drafter: **129.0** greedy / **120.9** T0.8<br>Prefill 4K: 415 → **1,227 tok/s**<br>Context: 32K → **64K**, f16 KV; quality gates unchanged<br>R7 (same session as R6): decode **97.2**, panel **135.4** greedy (R6 129.8) |
 
 Sources:
 
@@ -44,6 +45,7 @@ Sources:
   - `xpu/README.md`, `xpu/docs/PROGRESS.md` and `xpu/docs/SGLANG.md` for B70
   - `cuda/README.md` for the RTX 3090
 - [qwen-serve](https://github.com/sybil-solutions/qwen-serve)
+- [inkling-rx6800-hillclimb](https://github.com/andyguzmaneth/inkling-rx6800-hillclimb): RX 6800 Inkling 2 Mini per-stage A/B tables, gates, per-op profiles and raw logs (the fork is not published yet)
 
 ### Reading the B390 result
 
