@@ -16,9 +16,11 @@ These were found the hard way. Versions matter; re-check on newer releases.
 
 - Prefix caching may be off by default for hybrid (SSM/GDN) models. Enable it and check `cached_tokens`.
 - On Intel XPU, only `FULL_DECODE_ONLY` graphs worked. Piecewise capture failed with `UR_RESULT_ERROR_OUT_OF_RESOURCES`, and so did dynamic per-batch draft length, which forces piecewise graphs.
-- With MTP, streaming sends several tokens per chunk. Use usage stats for token counts.
+- With MTP, streaming sends several tokens per chunk. Use usage stats for token counts. Also include `1 + num_speculative_tokens` in `cudagraph_capture_sizes` (e.g. `[1, 2, 4]` for `K=3` at `--max-num-seqs 1`): shrinking capture sizes to `[1]` causes the `(1+K)`-token target verify step to silently fall back to eager execution (~3× decode regression: `112 → 33.5 tok/s`).
 - mmap loading can be very slow; use `--safetensors-load-strategy eager`.
 - On unified memory, `gpu_memory_utilization` is compared against free host RAM, and values near 0.985 are refused.
+- **Qwen4Exp QSA on NVIDIA Ampere (`sm_86`):** requires `--dtype bfloat16` (`qsa_indexer.py`), supports `--kv-cache-dtype fp8` via inline PTX decode, and allocates a ~512 MiB temporary workspace during long-context paged prefill (`--max-num-batched-tokens 2048` OOM'd on 12 GB cards where `1024` stayed stable past 100K). On hybrid GDN+QSA models, `--mamba-ssm-cache-dtype float16` regressed 16K prefill −16% and nearly doubled startup without helping decode.
+- **Asymmetric desktop multi-GPU (`PP=3`):** when one GPU also drives the desktop compositor, reorder `CUDA_VISIBLE_DEVICES` so the display GPU runs the lightest middle pipeline stage (`VLLM_PP_LAYER_PARTITION=14,14,12`, leaving >2 GiB VRAM free for the compositor without shrinking the shared KV pool).
 
 ## SGLang
 
