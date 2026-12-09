@@ -34,12 +34,14 @@ Results from the hill-climbs this skill was distilled from. Every number was mea
 | **RTX 3090** | Qwen3.6-35B-A3B EXL3 3 bpw + MTP | **251.7 / 357.9 tok/s**, 1 user |
 | **RTX 3090** | Flash-Next EXL3, 256K context | MTP: 45.5 → **65.6 tok/s** |
 | **4× H200 NVL** | DeepSeek-V4.1-Flash, vLLM + speculative decoding | Crashed under load → **229.1 tok/s** decode, **17,546 tok/s** prefill; all six gates pass |
+| **3× RTX 3060 12 GB** (BAR1-P2P, `PP=3`, ~330 GB/s `c=1`) | Qwen4-35B-A3B, W4A16/W8A16 all-linear + FP8 Engram in RAM, vLLM + MTP `K=3` | Decode, 1 user: 75.2 → **112.8 tok/s** median (**143.6** Python / **136.6** bash; 51.7 pre-MTP)<br>Prefill 16K: 4,038 → **4,607 tok/s**<br>KV cache: ~115K → **184.9K tokens** (128K window)<br>Peak VRAM: 32.61 → **31.61 GiB**<br>Registry Lab gates (128K, thinking on): **85.7 tok/s** decode, **4,503 tok/s** prefill (106K) |
 
 Sources:
 
 - [local-ai-registry](https://github.com/sybil-solutions/local-ai-registry):
   - [Ornith B390 recipe](https://github.com/sybil-solutions/local-ai-registry/tree/main/data/sources/ornith-b390-exl3), with the full hill-climb log in [PR #453](https://github.com/sybil-solutions/local-ai-registry/pull/453)
   - the RTX 3090 and H200 recipes
+- [3× RTX 3060 Qwen4-35B-A3B results bundle](results/qwen4-3x-rtx3060-vllm/README.md) (`THEORY.md`, `PLAN.md`, `ledger.jsonl`, reproducible quantizer + launcher)
 - [trellis-serve](https://github.com/sybil-solutions/trellis-serve):
   - `xpu/README.md`, `xpu/docs/PROGRESS.md` and `xpu/docs/SGLANG.md` for B70
   - `cuda/README.md` for the RTX 3090

@@ -1,0 +1,28 @@
+{
+  "name": "pp3_alllin_mtp3",
+  "base_url": "http://127.0.0.1:8000",
+  "model": "qwen4-35b-a3b",
+  "launch": [
+    "./server_ctl_alllin_pp3.sh",
+    "start",
+    "pp3_alllin_mtp3",
+    "--max-num-seqs", "4",
+    "--max-num-batched-tokens", "1024",
+    "--gpu-memory-utilization", "0.90",
+    "--kv-cache-memory-bytes", "1500000000",
+    "--compilation-config", "{\"cudagraph_mode\": \"FULL_AND_PIECEWISE\", \"cudagraph_capture_sizes\": [1, 2, 4]}",
+    "--speculative-config", "{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}"
+  ],
+  "stop": ["./server_ctl_alllin_pp3.sh", "stop"],
+  "health_timeout_s": 300,
+  "concurrency": 2,
+  "prefill_lengths": [4096, 16384],
+  "extra_body": {"chat_template_kwargs": {"enable_thinking": false}},
+  "temperature": 0.6,
+  "memory": {
+    "cap_gib": 34.5,
+    "probe": ["bash", "./mem_vram.sh"],
+    "interval_s": 3
+  },
+  "require_ac": true
+}
