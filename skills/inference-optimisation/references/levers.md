@@ -50,6 +50,7 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
 - **[G] For hybrid SSM/GDN/Mamba models, state slots and page size cap concurrency, not KV tokens.**
   - SGLang refused to schedule more than 1 request until `--max-mamba-cache-size` was raised.
   - Keeping vLLM's exact 1,600-token block instead of rounding to 2,048 raised c16 from 10 to 14 streams, +17% aggregate.
+  - Speculative draft depth `k` multiplies recurrent state slots/checkpoints alongside KV, so sweep `k` per `(context, concurrency)` and size state slots for the worst-case verify batch rather than just `max_running_requests`.
 - **[G] Size the KV pool to N × context deliberately, and prove it with a concurrent full-length soak.** B390: 264K → 1.05M tokens (4 × 256K); the soak found 4/4 needles at a 36.8 GiB peak.
 - **[G] Enable prefix caching explicitly** and confirm `cached_tokens` > 0. Some engines disable it silently for hybrid models.
   - 66K-token turn-2 TTFT: 36 s → 0.45 s.
