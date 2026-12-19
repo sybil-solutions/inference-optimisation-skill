@@ -42,7 +42,8 @@ You are optimising the serving speed of a local LLM on this machine. Use the `in
    - an AC power and performance-profile guard;
    - the memory watchdog on;
    - drain requests before stopping a server, never force-kill mid-batch;
-   - detach long queues so they survive restarts.
+   - detach long queues so they survive restarts;
+   - if your agent runs against the same GPU server it is tuning, use `QUEUE_STOP_HOST_CMD`, `QUEUE_RESTORE_HOST_CMD`, and `QUEUE_RESTORE_HEALTH_URL` on a detached `queue.sh` run so the server is stopped cleanly and automatically restored even on failure.
 5. **Credentials:** if a sudo password or token is needed, ask once, through your harness's secret mechanism. Store it in a mode-600 file and never print it, commit it, or put its path in anything published.
 6. **Cadence:** if told "don't stop", keep looping. When three levers in a row land inside noise, write a STATUS/plateau section in `PLAN.md` and keep going at a slower cadence: profile, then try kernel-level levers. Otherwise, hand back at the plateau.
 7. **Afterwards:** restore the best server on its usual port, unless the user asked for the GPU to be freed.

@@ -90,6 +90,7 @@ Report progress as a percentage of the practical ceiling. If the user's target i
 4. **Run one GPU job at a time.** Serialize them with a lock (`scripts/queue.sh`).
    - Never use `pkill -f`/`pgrep -f` patterns that can match your own shell.
    - Detach long queues (`setsid nohup … &`) so they survive agent restarts.
+   - **Self-hosted / shared-GPU handoff:** if you are running against the same local LLM server you are tuning, pass `QUEUE_STOP_HOST_CMD`, `QUEUE_RESTORE_HOST_CMD`, and optionally `QUEUE_RESTORE_HEALTH_URL` (plus `QUEUE_RESTORE_TIMEOUT_S`, default 180) to a detached `queue.sh` call. The queue stops the host server before benchmarking and always runs the restore command in its `EXIT`/`INT`/`TERM` trap, even if a run fails, then waits for health before releasing the lock.
 5. **Enforce the memory cap with a watchdog** that kills the run.
    - On unified memory, GPU allocations do not show in cgroup counters or MemAvailable. Measure driver residency (e.g. `drm-resident-*` in `/proc/<pid>/fdinfo`, `nvidia-smi`, or `ioreg`/`vm_stat` on Apple) plus process anonymous memory.
 6. **Stability gates.** A config is only "best" after it passes:
