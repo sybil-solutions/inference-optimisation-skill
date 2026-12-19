@@ -77,3 +77,19 @@ The pruned draft head, about 8× fewer head bytes, was worth more than an extra 
 - **KV cache:** FP8 KV is 10,240 B/token, so 2.7 GB per 256K stream. Four full-length streams fit in about 11 GB under a 46 GiB cap.
 
 `scripts/ceiling.py` does this arithmetic from a small JSON of component sizes.
+
+## Measured example: NVIDIA RTX PRO 6000 Blackwell (`sm_120`), BF16 vs FP8 vs NVFP4
+
+**Hardware (measured, Driver 595.99.02, CUDA 13.2, vLLM 0.35.0 / PyTorch 2.14.0+cu132 / FlashInfer 0.7.6.post1):**
+- **1,468.2 GB/s** median D2D copy bandwidth (1,475.5 GB/s peak; 82% of 1,792 GB/s GDDR7 spec).
+- Square GEMM at `8192³` (median): **419.3 TFLOPS** BF16, **367.9 TFLOPS** FP16, **762.7 TFLOPS** FP8→BF16, **738.9 TFLOPS** FP8→FP32 (**1.76×** BF16, confirming full `1.0x` workstation plain-FP8 rate vs GeForce `sm_120` `0.5x` cap; #34).
+
+**Model:** `Qwen3-8B` (dense, 36 layers, 32Q/8KV heads, `head_dim=128`, `max_model_len=40960`, `enable_thinking=false`, `--gpu-memory-utilization 0.28`, interleaved BF16 control drift 0.26%):
+
+| Precision | Checkpoint | c1 decode | % of 4K ceil | c4 agg | Prefill ~3K | Prefill ~21.5K | Long decode @21.5K | TTFT | Needle |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **BF16** | `Qwen/Qwen3-8B` | 94.8 tok/s | 102% | 377.6 tok/s | 23,387 tok/s | 16,118 tok/s | 80.6 tok/s | 22.3 ms | 3/3 |
+| **FP8** | `Qwen/Qwen3-8B-FP8` | 153.2 tok/s | 92% | 608.5 tok/s | 33,477 tok/s | 20,016 tok/s | 119.4 tok/s | 14.1 ms | 3/3 |
+| **NVFP4** | `nvidia/Qwen3-8B-NVFP4` | 218.1 tok/s | 81% | 872.7 tok/s | 53,211 tok/s | 28,809 tok/s | 182.6 tok/s | 9.9 ms | 3/3 |
+
+At BF16, single-user decode reaches ~98% of measured D2D weight bandwidth; at NVFP4, kernel overhead and the unquantized BF16 `lm_head` (1.25 GB) cap decode at ~81% of the bandwidth ceiling while lifting prefill 2.28× and KV capacity 4.1× (234K vs 57K tokens in the same VRAM cap).
