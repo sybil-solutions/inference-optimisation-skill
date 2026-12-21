@@ -1,0 +1,29 @@
+# LiteLLM fronting the production-llama router.
+#
+# `model_name` is the client-facing alias; `model` (after the openai/ prefix)
+# is the exact string forwarded to the router, which routes on it:
+#   - qwen4: the full GGUF path — the id the old single-model server
+#     advertised, so pre-router clients keep working unchanged.
+#   - glimmer-1.5-30b: the router catalog id; lazy, loads on first request.
+#
+# Keep health checks on the modelless /health endpoint: a per-model ping
+# would lazy-load glimmer and hold ~17 GB resident until manually unloaded.
+
+model_list:
+  - model_name: qwen4
+    litellm_params:
+      model: openai//Users/cmtz/models/qwen4-m4pro/Qwen4-35B-A3B-M4Pro-Q4_0-engram_q5_0.gguf
+      api_base: http://100.77.249.110:8080/v1
+      api_key: os.environ/QWEN4_API_KEY
+
+  - model_name: glimmer
+    litellm_params:
+      model: openai/glimmer-1.5-30b
+      api_base: http://100.77.249.110:8080/v1
+      api_key: os.environ/QWEN4_API_KEY
+
+litellm_settings:
+  drop_params: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

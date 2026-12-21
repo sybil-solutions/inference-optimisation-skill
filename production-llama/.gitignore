@@ -1,0 +1,6 @@
+# The router and its children all run this one binary. It is a build artifact
+# of the gemini-v4 release (commit c59af87 + router/../source.patch; see
+# manifest.json for the full recipe) and stays out of git. Copy it here to
+# deploy from a checkout:
+#   cp ~/src/qwen4-throughput-gemini/release-v4/llama-server router/llama-server
+llama-server

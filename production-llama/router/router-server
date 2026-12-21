@@ -1,0 +1,37 @@
+#!/bin/bash
+# Router-mode wrapper for the gemini-v4 release binary.
+# Sets the frozen Qwen4 profile environment (children inherit it; every Q4_*
+# transform is gated on LLM_ARCH_QWEN4EXP, so non-Qwen4 models such as
+# Glimmer are untouched), then execs llama-server in router mode.
+set -euo pipefail
+base="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+export Q4_CATCHUP=1
+export Q4_CATCHUP_NOQ=1
+export Q4_CONV_NT=1
+export Q4_COPY=24
+export Q4_DFT_OPT=3
+export Q4_DOWN=8
+export Q4_DRAFT_Q=2
+export Q4_DYN=71
+export Q4_DYN_DROP=42
+export Q4_FAST_TOPK=1
+export Q4_FLAT=1
+export Q4_FLEX=2048
+export Q4_GCACHE=1
+export Q4_GDN_FAST=6
+export Q4_GREEDY=1
+export Q4_HALF=1
+export Q4_MTP_IDS="$base/draft.ids"
+export Q4_MTP_K=32768
+export Q4_NARROW=1
+export Q4_NO_CLONE=1
+export Q4_PACK=1
+export Q4_PIPE=251
+export Q4_QSA_PREFIX=1
+export Q4_SHORT_ARGMAX=1
+export Q4_SIX=8
+export Q4_SLIM=1
+export Q4_STRIP=16
+export Q4_TGT_Q=4
+export Q4_UP=4
+exec "$base/llama-server" "$@"
