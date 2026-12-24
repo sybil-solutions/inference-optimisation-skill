@@ -46,6 +46,11 @@ These were found the hard way. Versions matter; re-check on newer releases.
 - On ROCm, HIP graphs leaked until crash. Disabling them was stable at 115.6 tok/s.
 - A busy host CPU costs GPU decode on laptops: 107 → 75 tok/s.
 
+## MLX (`mlx-lm` / `mlx-vlm`)
+
+- **`--kv-bits 8` silently disables continuous batching in `mlx_lm.server` 0.32.2 (`mlx` 0.33.0):** Measured on Apple M2 Max 32 GB (`Qwen3.5-9B-MLX-4bit`), C1 stayed flat (`46.56 → 46.75 tok/s`) and peak memory dropped `9.45 → 8.34 GiB`, but C2 aggregate regressed **−20.9%** (`57.58 → 45.55 tok/s`, per-stream `[46.32, 46.74]`) because concurrent requests serialized. Verify `c2` overlap whenever enabling quantized KV.
+- **macOS Metal WindowServer watchdog (`kIOGPUCommandBufferCallbackErrorImpactingInteractivity`, `0x0000000e`) aborts long-context prefill:** On desktop macOS, oversized prefill chunks exceed WindowServer's interactive GPU command-buffer timeout and crash mid-prompt even with free unified memory (e.g., `LiquidAI/LFM2.5-24B-A2B-MLX-6bit` crashed at `63,488/91,882` tokens with `--prefill-step-size 2048` and `66,048/91,882` with `512` on M2 Max 32 GB). Lowering `--prefill-step-size` (e.g., `128`, verified on `LiquidAI/LFM3-1.7B-MLX-8bit` through `184,722` tokens at `492 tok/s`, 6/6 Lab gates in `local-ai-registry#789`) keeps each buffer below the watchdog limit.
+
 ## Hardware
 
 - **Intel Xe (Arc), PyTorch XPU:**
@@ -55,4 +60,5 @@ These were found the hard way. Versions matter; re-check on newer releases.
 - **Intel integrated GPUs and other unified-memory devices:** GPU memory is invisible to cgroups; see `methodology.md`. Battery and power profiles move results 8–10%.
 - **Apple silicon:** bandwidth-poor chips (base M-series) lose with deep speculation. The GPU wired-memory limit (`iogpu.wired_limit_mb`) caps usable memory.
 - **NVIDIA Ampere has no FP8 units;** INT4 (AWQ/GPTQ/EXL) wins when bandwidth-bound.
+- **NVIDIA Blackwell (RTX 5090 SM120) 96 MiB L2 cache skews single-layer kernel benchmarks:** W4 projections under 96 MiB (e.g., `Qwen3-32B down_proj`, `69.7 MB`) stay L2-resident in warm loops and falsely read **1.63×** faster (`~2,045 GB/s` from L2 vs `1,254.6 GB/s` true GDDR7 streaming against `1,792 GB/s` peak). Flush a `≥256 MiB` scratch buffer before every timed launch and confirm `<2%` L2 hit rate in `ncu`.
 - **Hybrid GDN/SSM state dtype:** fp16 state produced `!!!` garbage on one SGLang XPU build, while another engine stored it in fp16 without issue. Verify output after changing the state dtype.
