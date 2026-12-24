@@ -53,3 +53,5 @@ Most "wins" and "regressions" in inference tuning are measurement errors. In eve
 - Profile prefill by stage (GEMM, attention, MoE, linear attention, norms/Hadamards) before picking the next lever.
 - Debug builds that remove work (e.g. skipping dequantization) change code generation, so they are not valid lower bounds.
 - Read the ISA or assembly when a kernel is "at the limit". Register-region moves, spills and serialized tails hide there.
+- **Flush L2 with ≥2.5× L2 size before every timed kernel launch** (e.g., `256 MiB` on RTX 5090's `96 MiB` L2) when benchmarking single-layer GEMV/attention bandwidth; otherwise sub-96 MiB quantized weights hit L2 and overstate GDDR bandwidth by >1.5×.
+- **Filter `ncu` by `--kernel-name regex:<target>`** instead of `--launch-count 1` (which often captures PyTorch setup kernels like `FillFunctor`/`direct_copy`), and compare `ncu` DRAM/SM utilization percentages rather than base-clock `ncu` durations against boost-clock wall timers.
