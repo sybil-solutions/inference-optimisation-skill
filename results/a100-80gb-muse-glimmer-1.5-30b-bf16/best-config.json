@@ -1,0 +1,55 @@
+{
+  "hardware": "NVIDIA A100-SXM4-80GB (81920 MiB HBM2e, 1747.6 GB/s measured copy BW, 239.7 TFLOPS BF16 GEMM)",
+  "host": "Google Colab High-RAM (12 vCPUs, 167 GiB RAM)",
+  "engine": "llama.cpp b13810 (commit 2bbde6cd1, CUDA 12.8)",
+  "model": {
+    "repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+    "target": "Muse-Glimmer-1.5-30B-BF16.gguf",
+    "mmproj": "mmproj-Muse-Glimmer-1.5-30B-BF16.gguf",
+    "draft": "dflash/dflash-Muse-Glimmer-1.5-30B-Q8_0.gguf"
+  },
+  "args": [
+    "-ngl", "999",
+    "-ngld", "999",
+    "--spec-type", "draft-dflash",
+    "--spec-draft-n-max", "15",
+    "-fa", "on",
+    "-c", "1048576",
+    "-np", "4",
+    "-ctxcp", "64",
+    "--cache-ram", "65536",
+    "-b", "2048",
+    "-ub", "512",
+    "--image-max-tokens", "4096",
+    "--jinja",
+    "--metrics"
+  ],
+  "notes": "Dropped -bs/--spec-draft-backend-sampling because llama.cpp disables backend sampling whenever OpenAI tool-calling grammar is active (keep -bs only for non-grammar chat). -c 1048576 -np 4 allocates 4x256K (1M tokens) live VRAM KV slots to eliminate 98K slot evictions; -ctxcp 64 halves warm SWA re-prefill latency (431ms -> 222ms).",
+  "env": {},
+  "measured": {
+    "vram_peak_mib": 74725,
+    "vram_cap_mib": 79872,
+    "boot_warm_s": 22.5,
+    "c1_short_dec_med_tps": 94.4,
+    "c1_short_dec_mean_tps": 99.4,
+    "c1_long48_dec_med_tps": 89.1,
+    "c1_long90k_agent_tps": 92.5,
+    "c1_long121k_agent_tps": 91.0,
+    "c2_pure_121k_agg_tps": 139.0,
+    "c4_short_agg_tps": 392.1,
+    "warm_swa_reprefill_ms": 222.2,
+    "pf16_tps": 3253.5,
+    "pf48_tps": 3095.5,
+    "pf90k_tps": 2761.2,
+    "pf115k_tps": 2628.5,
+    "pf220k_tps": 2112.3,
+    "greedy_head0_sha": "c7780a22041f"
+  },
+  "gates": {
+    "needle_116k": "PASS",
+    "needle_220k": "PASS",
+    "c4_soak": "PASS",
+    "vision_bf16": "PASS",
+    "thinking_and_tools_non_greedy_zero_grammar_warns": "PASS"
+  }
+}
