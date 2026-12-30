@@ -34,8 +34,11 @@ Results from the hill-climbs this skill was distilled from. Every number was mea
 | **RTX 3090** | Qwen3.6-35B-A3B EXL3 3 bpw + MTP | **251.7 / 357.9 tok/s**, 1 user |
 | **RTX 3090** | Flash-Next EXL3, 256K context | MTP: 45.5 → **65.6 tok/s** |
 | **4× H200 NVL** | DeepSeek-V4.1-Flash, vLLM + speculative decoding | Crashed under load → **229.1 tok/s** decode, **17,546 tok/s** prefill; all six gates pass |
+| **NVIDIA A100-SXM4-40GB** (Colab High-RAM, 1,382 GB/s measured) | Muse-Glimmer-1.5-30B `INT4-Q4_K` + `mmproj`, `llama.cpp b13793` + DFlash 2 | Short decode: 109.2 → **121.8 tok/s** (+11.5%, floor +19.8%)<br>48K prefill: 1,411 → **2,064 tok/s** (+46.3%)<br>48K decode: 149.2 → **155.8 tok/s** (+4.4%, floor +22.3%)<br>Cross-session 48K switch: 583 → **171 ms** (3.4×, `2 × 256K` slots + 32 GiB RAM cache, 27.9 GiB peak) |
 
 Sources:
+
+- [`results/a100-40gb-muse-glimmer-1.5-30b`](results/a100-40gb-muse-glimmer-1.5-30b) (A100-SXM4-40GB Muse-Glimmer-1.5-30B `llama.cpp` hill-climb, ledger & gates)
 
 - [local-ai-registry](https://github.com/sybil-solutions/local-ai-registry):
   - [Ornith B390 recipe](https://github.com/sybil-solutions/local-ai-registry/tree/main/data/sources/ornith-b390-exl3), with the full hill-climb log in [PR #453](https://github.com/sybil-solutions/local-ai-registry/pull/453)

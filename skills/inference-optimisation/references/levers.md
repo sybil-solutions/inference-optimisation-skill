@@ -29,6 +29,7 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
   - **The best draft length depends on concurrency and context:**
     - B70: k=4 won at c1, k=3 at c4, k=2 at c16 (+11%, because more streams fit).
     - B390 at 128K: 1 draft ran 29.6 tok/s vs 15.5 for 3 drafts, although 3 drafts won at short context.
+    - A100-40GB Muse-Glimmer-1.5-30B (`llama.cpp` + `draft-dflash`): `n_max=7` (`M=8` tile) beat `n_max=15` (`113.7` vs `109.2` short, `+15.8%` 48K floor `138.9` vs `119.9`) and `n_max=5/11`; no-draft reference was `52.0 / 49.8 tok/s` (`2.1×–3.0×` speedup).
     - Sweep the draft length per workload.
   - **Some MTP heads are weak beyond depth 1.** Ornith-1.5 accepted ~14% at depth 2, so its best was one draft. Measure acceptance per depth.
   - **On bandwidth-poor devices or hard prompts, speculation can lose:**
@@ -50,7 +51,7 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
 - **[G] For hybrid SSM/GDN/Mamba models, state slots and page size cap concurrency, not KV tokens.**
   - SGLang refused to schedule more than 1 request until `--max-mamba-cache-size` was raised.
   - Keeping vLLM's exact 1,600-token block instead of rounding to 2,048 raised c16 from 10 to 14 streams, +17% aggregate.
-- **[G] Size the KV pool to N × context deliberately, and prove it with a concurrent full-length soak.** B390: 264K → 1.05M tokens (4 × 256K); the soak found 4/4 needles at a 36.8 GiB peak.
+- **[G] Size the KV pool to N × context deliberately, and prove it with a concurrent full-length soak.** B390: 264K → 1.05M tokens (4 × 256K); the soak found 4/4 needles at a 36.8 GiB peak. On A100-40GB Muse-Glimmer (`llama.cpp`), dedicated `2 × 256K` (`-c 524288 -np 2 --cache-ram 32768`) cut cross-session 48K→16K→48K switch time 3.4× (`582.9 → 171.0 ms`, 100% VRAM hit) whereas `--kv-unified` still re-prefilled 520 tokens (`588.3 ms`).
 - **[G] Enable prefix caching explicitly** and confirm `cached_tokens` > 0. Some engines disable it silently for hybrid models.
   - 66K-token turn-2 TTFT: 36 s → 0.45 s.
   - 32K-token turn-2 TTFT: 29 s → 0.95 s.
@@ -65,6 +66,7 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
 - **[G] Swap in a faster attention library before writing one.**
   - oneDNN fused SDPA: +7–18% over FA2 at 4K–254K.
   - A hand-written flash attention reached only 48 vs 61 TFLOPS.
+  - Upgrading `llama.cpp` `b13526 → b13793` on A100-40GB Muse-Glimmer jumped 48K prefill `+46.3%` (`1,411 → 2,064 tok/s`, hitting ~103% of practical 50% FP16 ceiling) and short decode `+7.0%` (`113.8 → 121.8 tok/s`) with zero config changes.
 - **[G] Int8/fp8 prefill GEMMs, a labelled lossy trade.** In a Hadamard-rotated domain, per-row scales suffice. All linears ran 1.89× faster with NLL +0.17% and top-1 agreement 97.2%; decode stayed bit-exact. Prefill is often compute bound, so this pays.
 - **[G] Grouped MoE GEMMs: avoid padding cliffs and reuse decoded weights.**
   - Intermediate block sizes for M = 17–48 rows: −5%.

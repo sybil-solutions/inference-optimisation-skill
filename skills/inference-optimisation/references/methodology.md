@@ -18,7 +18,7 @@ Most "wins" and "regressions" in inference tuning are measurement errors. In eve
   - power source (a laptop on battery or a balanced profile ran 8–10% slower);
   - background CPU load (a laptop RTX 4080 went 107 → 75 tok/s under light CPU load);
   - prompt content, because acceptance depends on text type.
-- Take ≥6 decode samples and use the median. Use a fixed, seeded prompt panel; random prompts moved acceptance from 2.4 to 3.7 and made c1 comparisons pure noise.
+- Take ≥6 decode samples and use the median. Use a fixed, seeded prompt panel; random prompts moved acceptance from 2.4 to 3.7 and made c1 comparisons pure noise. Even embedding unique run IDs/timestamps inside short prompts to bust cache caused ~5% control-to-control acceptance drift on `draft-dflash` (A100 Muse-Glimmer); restarting the server with an identical fixed prompt panel brought control repeatability down to `0.1%` (`109.2` vs `109.3 tok/s`).
 - **Interleave runs:** control, candidate, control. Compare a candidate only with its neighbours. Drift over an hour can exceed the effect you are measuring: the same config measured 53.8 and then 49.5 an hour apart.
 - **When comparing engines,** run them on the same card on the same day, back to back. Accept "B is faster" only if a bootstrap 95% CI of median(B)/median(A) is above 1.0.
 - Discard cold first runs and the first boot after a JIT cache miss (36 vs 90 tok/s on one vLLM boot).
