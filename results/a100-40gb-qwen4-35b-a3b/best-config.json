@@ -1,0 +1,58 @@
+{
+  "name": "W_FINAL_qwen4_35b_a3b_a100",
+  "date": "2026-12-30",
+  "hardware": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "measured_copy_bw_gbs": 1374.26,
+    "measured_fp16_gemm_tflops": {"4096": 265.62, "8192": 263.81},
+    "host_ram_gb": 83.5
+  },
+  "engine": {
+    "name": "llama.cpp",
+    "build": "b13810",
+    "commit": "2bbde6cd1",
+    "cuda": "12.8"
+  },
+  "model": {
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "quant": "UD-Q4_K_XL",
+    "mmproj": "mmproj-BF16.gguf"
+  },
+  "args": [
+    "-c", "262144",
+    "-np", "1",
+    "-ngl", "99",
+    "--load-mode", "mmap",
+    "--lazy-mode", "off",
+    "-ot", "per_layer_token_embd=CPU",
+    "-fa", "on",
+    "-b", "4096",
+    "-ub", "1024",
+    "--spec-type", "draft-mtp",
+    "--spec-draft-n-max", "2",
+    "--cache-ram", "32768",
+    "--jinja",
+    "--metrics",
+    "--temp", "1.0",
+    "--top-p", "0.95",
+    "--top-k", "20",
+    "--min-p", "0.0"
+  ],
+  "metrics_confirmed": {
+    "short_decode_median_tps": 159.2,
+    "short_decode_min_tps": 139.2,
+    "short_decode_max_tps": 177.6,
+    "p42k_cold_prefill_tps": 4825.9,
+    "d42k_warm_decode_median_tps": 151.2,
+    "d42k_warm_decode_min_tps": 132.7,
+    "switch_48k_16k_48k_ms": 348.6,
+    "vram_used_mib": 33509,
+    "vram_cap_mib": 38912
+  },
+  "qualification_gates": {
+    "needle_116k_3needles": {"passed": true, "tokens": 116328, "prefill_tps": 4372.5, "decode_tps": 136.9},
+    "vision_mmproj_red_png": {"passed": true, "answer": "red"},
+    "thinking_and_tool_call": {"passed": true, "has_reasoning": true, "tool": "get_weather"},
+    "greedy_vs_c0_note": "1 near-tie token difference on prompt 0 due to speculative verify M=3 GEMM vs M=1 matvec FP accumulation order; 100% lossless weights & F16 KV."
+  }
+}

@@ -40,6 +40,9 @@ These were found the hard way. Versions matter; re-check on newer releases.
 - Quantized KV (q8_0) can be much slower on models with few KV layers.
 - MTP/draft support can fall below the no-draft baseline on hard prompts.
 - Check work-group sizes in backend kernels: a work-group of 1 in a SYCL copy kernel cost 7.8×.
+- **Silent CPU fallback on CUDA prebuilt tarballs:** `cudart-llama-*.tar.gz` extracts into a nested directory and overwriting `LD_LIBRARY_PATH` drops `/usr/lib64-nvidia` (`libcuda.so.1`), making `llama-server` fall back silently to CPU (`8.4 tok/s` on an A100). Always assert `CUDA0` in `--list-devices` and a minimum VRAM floor before benchmarking.
+- **`--spec-draft-p-min` > 0 stalls GPU speculative decode:** On `b13810` Qwen4-35B-A3B (`draft-mtp n_max=2`), `--spec-draft-p-min 0.4` dropped short decode by 22% (`159.3 → 124.2 tok/s`) by forcing probability synchronization off the GPU fast path.
+- **Hybrid Gated DeltaNet prefix-cache checkpoints align to `n_ubatch`:** Increasing `-ub` from `512` to `2048` on Qwen4-35B-A3B reduced warm-turn `cache_n` by ~1,536 tokens (coarser rollback granularity), trading turn-2 prompt re-eval against cold prefill speed.
 
 ## ExLlama / TabbyAPI
 

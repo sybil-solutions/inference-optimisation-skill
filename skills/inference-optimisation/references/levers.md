@@ -13,6 +13,7 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
   - Arc B390 / SGLang: 113 s → 43 s.
   - 4× RTX PRO 6000 / vLLM: about 22 min → 7 min on later starts.
 - **[S: vLLM] mmap weight loading ran at about 60 MB/s on some filesystems:** 26 min for 27 GB. `--safetensors-load-strategy eager` brought it down to seconds.
+- **[S: llama.cpp] Pre-fault CPU-offloaded n-gram/Engram tables on high-RAM hosts (`--lazy-mode off`):** On A100-40GB + 83.5 GB High-RAM running Qwen4-35B-A3B (`-ot per_layer_token_embd=CPU`, 11.52 GB engram), `--lazy-mode on` stalled cold-boot decode to 100.1 tok/s (90.6 at 42.9K) via cloud block-storage page faults; `--lazy-mode off` lifted it to 114.0 / 104.3 tok/s (+13.9%) for +14 s one-time startup.
 - **[G] Use one compile worker** (`TORCHINDUCTOR_COMPILE_THREADS=1`) on memory-tight machines. Compile workers held about 6 GiB of transient memory.
 - **[G] TTFT for short prompts is mostly scheduling and one forward pass.** Look at tokenizer, chat-template and sampler overheads before kernels.
 
@@ -34,6 +35,7 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
   - **On bandwidth-poor devices or hard prompts, speculation can lose:**
     - Apple M4: 6.35 → 3.25 tok/s with 3 MTP drafts.
     - llama.cpp MTP on hard prompts: 36.7 vs 45.4 without it.
+    - A100-40GB Qwen4-35B-A3B (`llama.cpp b13810`): built-in Q5_K `draft-mtp` `n_max=2` won (`113.2 → 158.4 tok/s` short, `103.9 → 154.2 tok/s` at 42.9K; `69.6% / 79.9%` acceptance), beating `n_max=1` (`139.0`), `n_max=3` (`151.3`), standalone `Q8_0 MTP` (`156.6` and `+1,390 MiB` VRAM — slower on 1.37 TB/s HBM2e than on 8 TB/s B200), and external `dflash Q8_0` (`17.2%` acceptance, regressed to `97.5 tok/s`). Setting `--spec-draft-p-min 0.4` broke the GPU fast path (`159.3 → 124.2 tok/s`, −22%).
   - **Verify must use decode-style attention.** Sending k-query verifies to the prefill kernel made step time grow 3.5 ms per 1K tokens of context (47 → 104 ms at 16K). Running each verify row as a decode query: SGLang B70 c1 went 75.7 (vLLM) → 82.6 tok/s.
   - **Keep sampling on the GPU.** A CPU sampler added about 3 ms per step: +10% c1 on B390 when moved to the GPU.
 - **[G] Use fewer bytes per weight when bandwidth-bound.** Pick a quant format the hardware decodes natively. On an RTX 3090, AWQ-INT4 beat FP8 because Ampere has no FP8 units.
@@ -70,6 +72,7 @@ The numbers come from real hill-climbs (see the README's results). Use them as p
   - Intermediate block sizes for M = 17–48 rows: −5%.
   - A 64-row M-block, which halves weight decode per row: +7% end-to-end prefill on B390, bit-exact.
   - An NT=2 tile fix: +22% at c16 on B70.
+  - Ultra-sparse MoE prefill `-ub` sweep on A100-40GB (Qwen4-35B-A3B, 256 experts top-8, `llama.cpp b13810`): raising `-b 2048 -ub 512` (16 tok/expert) to `-b 4096 -ub 1024` (32 tok/expert) boosted 42.9K prefill `+23.0%` (`3,930 → 4,834 tok/s`) with `<1%` decode change; pushing further to `-ub 2048` hit `5,573 tok/s` (`+41.8%`) but regressed 42.9K decode `−3.5%` and coarsened Gated DeltaNet recurrent-state checkpoint rollbacks to 2,048-token boundaries.
 - **[G] Profile by stage first.** In one 32K prefill, GEMMs were 40% and already at the int8 ceiling, so further GEMM work was pointless.
 
 ## Kernel work (after config levers plateau)
