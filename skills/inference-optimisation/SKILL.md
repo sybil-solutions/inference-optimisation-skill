@@ -45,6 +45,10 @@ Detailed references, read when needed:
 - **Inventory the machine:**
   - accelerator, memory type and size, and whether memory is unified;
   - driver, engine version, model, quantization, current launch command.
+- **Compare the installed versions with the latest releases:** kernel, GPU firmware, GPU driver and compiler, engine.
+  - Read the release notes and open issues for your accelerator and model.
+  - Treat each update as an experiment, not as a prerequisite: one at a time, with controls and a way back. See "Versions" in `references/levers.md`.
+  - Ask the user before changing a kernel or system driver. Only report firmware and BIOS updates, never install them: some cannot be undone.
 - **Measure, don't trust spec sheets:**
   - real memory bandwidth (device copy);
   - real matmul throughput (large GEMM);
